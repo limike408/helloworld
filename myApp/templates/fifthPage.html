@@ -1,8 +1,4 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title><!DOCTYPE html>
 <html lang="zh">
 <head>
     <meta charset="UTF-8">
@@ -311,7 +307,7 @@
                     <h3>⚡ 爆款小说生成器 · 档案驱动</h3>
                 </div>
                 <p style="margin-bottom: 10px; color: #2b7188;">基于你的「灵感档案」、浏览收藏 + 飞卢真实数据，智能生成</p>
-                
+
                 <div class="filter-row">
                     <select id="typeSelect" class="filter-select">
                         <option value="all">📚 全部分类</option>
@@ -362,11 +358,29 @@
 
 <script>
     (function(){
-        // ---------- 后端真实数据（服务端渲染注入） ----------
-        const novelDB = {{ real_novels_json|safe }};
-        let userProfile = {{ user_profile_json|safe }};
-        let userHistory = {{ user_history_json|safe }};
-        let userCollect = {{ user_collect_json|safe }};
+        // ---------- 数据集 ----------
+        const novelDB = [
+            { title: '全球杀戮：开局觉醒sss级天赋', type: '玄幻奇幻', allRead: 60207075, rate: 10.0, tags: ['开局','觉醒','SSS','系统'] },
+            { title: '庇护所游戏：我能无限合成', type: '玄幻奇幻', allRead: 24513812, rate: 9.9, tags: ['合成','系统'] },
+            { title: '神豪：从零踏上世界巅峰', type: '都市言情', allRead: 68810028, rate: 10.0, tags: ['神豪','系统'] },
+            { title: '综漫：从零开始组建神群', type: '同人小说', allRead: 43251165, rate: 10.0, tags: ['综漫','系统','聊天群'] },
+            { title: '爱情公寓之盗墓系统', type: '恐怖灵异', allRead: 58509894, rate: 10.0, tags: ['盗墓','系统'] },
+            { title: '我的战舰能升级', type: '科幻网游', allRead: 60127608, rate: 10.0, tags: ['科幻','战舰','系统'] },
+            { title: '多子多福：无敌诸天，仙子请自重', type: '玄幻奇幻', allRead: 2423023, rate: 9.8, tags: ['多子多福','系统','诸天'] },
+            { title: '洪荒：悟性逆天，我后人族证混元', type: '玄幻奇幻', allRead: 3673180, rate: 9.0, tags: ['洪荒','悟性逆天'] },
+            { title: '开局推演雷法千鸟，被姐姐直播曝光', type: '玄幻奇幻', allRead: 33731915, rate: 10.0, tags: ['推演','直播','系统'] },
+            { title: '全民领主：我掀起植物异化狂潮', type: '玄幻奇幻', allRead: 26022268, rate: 10.0, tags: ['领主','植物','异化'] },
+        ];
+
+        // 默认用户档案
+        let userProfile = {
+            gender: '保密', age: '18-25', personality: [], hobby: '',
+            favoriteTypes: [], writing: '', authors: []
+        };
+
+        // 模拟浏览历史 & 收藏 (可刷新)
+        let userHistory = novelDB.slice(0,5).map(b => ({ title: b.title, type: b.type }));
+        let userCollect = novelDB.slice(2,7).map(b => ({ title: b.title, type: b.type }));
 
         // UI元素
         const modal = document.getElementById('questionnaireModal');
@@ -375,7 +389,7 @@
         const saveProfileBtn = document.getElementById('saveProfileBtn');
         const personalityTags = document.querySelectorAll('#personalityTags .tag-option');
         const typeTags = document.querySelectorAll('#typeTags .tag-option');
-        
+
         const profileGender = document.getElementById('profileGender');
         const profileAge = document.getElementById('profileAge');
         const profilePersonality = document.getElementById('profilePersonality');
@@ -387,10 +401,10 @@
 
         // 渲染浏览/收藏标签
         function renderHistoryAndCollect() {
-            historyTagsDiv.innerHTML = userHistory.map(b => 
+            historyTagsDiv.innerHTML = userHistory.map(b =>
                 `<span class="history-tag" title="${b.type}">${b.title.length>10?b.title.slice(0,8)+'…':b.title}</span>`
             ).join('');
-            collectTagsDiv.innerHTML = userCollect.map(b => 
+            collectTagsDiv.innerHTML = userCollect.map(b =>
                 `<span class="history-tag" title="${b.type}">${b.title.length>10?b.title.slice(0,8)+'…':b.title}</span>`
             ).join('');
         }
@@ -436,19 +450,19 @@
             profileAge.innerText = `年龄: ${userProfile.age}`;
             const pers = userProfile.personality.length ? userProfile.personality.join(' · ') : '—';
             profilePersonality.innerText = `性格: ${pers}`;
-            
+
             if (userProfile.favoriteTypes.length) {
                 profileTypes.innerHTML = userProfile.favoriteTypes.map(t => `<span class="history-tag">${t}</span>`).join('');
             } else {
                 profileTypes.innerHTML = '<span class="history-tag">未填写</span>';
             }
-            
+
             if (userProfile.writing) {
                 profileWriting.innerHTML = `<span class="history-tag">${userProfile.writing.length>15?userProfile.writing.slice(0,13)+'…':userProfile.writing}</span>`;
             } else {
                 profileWriting.innerHTML = '<span class="history-tag">未填写</span>';
             }
-            
+
             if (userProfile.authors.length) {
                 profileAuthors.innerHTML = userProfile.authors.slice(0,3).map(a => `<span class="history-tag">${a}</span>`).join('');
             } else {
@@ -456,27 +470,12 @@
             }
         }
 
-        // 保存档案（调用后端API）
+        // 保存档案
         saveProfileBtn.addEventListener('click', function() {
             updateProfileFromForm();
             renderProfileSummary();
             modal.classList.remove('active');
-
-            // 发送到后端保存
-            fetch('/myApp/saveUserProfile/', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify(userProfile)
-            }).then(function(res){ return res.json(); })
-              .then(function(data){
-                  if (data.code === 200) {
-                      addAIMessage('assistant', '✨ 灵感档案已更新！现在我可以根据你的偏好进行深度分析了。');
-                  } else {
-                      addAIMessage('assistant', '⚠️ 保存失败：' + (data.msg || '未知错误'));
-                  }
-              }).catch(function(){
-                  addAIMessage('assistant', '✨ 灵感档案已本地更新！');
-              });
+            addAIMessage('assistant', `✨ 灵感档案已更新！现在我可以根据你的偏好进行深度分析了。`);
         });
 
         openBtn.addEventListener('click', ()=>{
@@ -533,7 +532,7 @@
             const types = userProfile.favoriteTypes.length ? userProfile.favoriteTypes : ['玄幻奇幻'];
             const personality = userProfile.personality.length ? userProfile.personality.join('、') : '未填写';
             const historyTitles = userHistory.map(b=>b.title).join('、');
-            
+
             if (q.includes('偏好') || q.includes('分析')) {
                 return `📊 你的档案喜欢${types[0]}，性格${personality}。最近浏览《${historyTitles.slice(0,30)}…》，说明你偏好系统流和开局无敌。`;
             }
@@ -600,7 +599,7 @@
             if (userProfile.authors.length) {
                 parts.push(`欣赏${userProfile.authors.slice(0,2).join('、')}，`);
             }
-            
+
             // 浏览收藏信息
             const historyTypes = [...new Set(userHistory.map(b=>b.type))];
             const collectTypes = [...new Set(userCollect.map(b=>b.type))];
@@ -614,23 +613,23 @@
             // 结合参考书籍
             const refTags = refBooks.flatMap(b => b.tags || []);
             const uniqueTags = [...new Set(refTags)].slice(0,3);
-            
+
             let base = parts.join('') || '根据你的阅读基因，';
             base = base.replace(/，$/, '。');
-            
+
             let analysis = `${base} 我们为你生成了《${title}》。`;
             analysis += ` 该创意融合了「${uniqueTags.join('、')}」等爆款标签，与你的兴趣高度契合。`;
-            
+
             if (userProfile.writing) {
                 analysis += ` 结合你的写作习惯，建议在开篇快速抛出金手指，保持快节奏。`;
             } else {
                 analysis += ` 这类作品在飞卢平台表现优异，参考书籍均获得高分。`;
             }
-            
+
             if (userHistory.length) {
                 analysis += ` 你最近浏览的《${userHistory[0].title}》也属于同类题材，说明你对系统流接受度高。`;
             }
-            
+
             return analysis;
         }
 
@@ -639,19 +638,19 @@
             const heatSelect = document.getElementById('heatSelect');
             let type = typeSelect.value;
             let heat = heatSelect.value;
-            
+
             if (heat === 'personalized') {
                 if (userProfile.favoriteTypes.length) type = userProfile.favoriteTypes[0];
                 if (userProfile.personality.includes('脑洞大')) heat = 'rising';
                 else heat = 'high';
             }
-            
+
             let candidates = novelDB.filter(b => type==='all' ? true : b.type === type);
             if (candidates.length === 0) candidates = novelDB;
             if (heat === 'high') candidates = candidates.filter(b=>b.allRead>20000000);
             else if (heat === 'rising') candidates = candidates.filter(b=>b.allRead>5000000 && b.allRead<30000000);
             if (candidates.length === 0) candidates = novelDB;
-            
+
             const refBooks = candidates.sort(()=>Math.random()-0.5).slice(0,3);
             const prefixes = ['开局', '觉醒', '绑定', '融合', '签到'];
             const cores = ['SSS级', '神级', '无限', '万倍', '全球'];
@@ -662,31 +661,31 @@
                 const hobbyWords = userProfile.hobby.split(/[，,、\s]+/).filter(w=>w.length<=4);
                 if (hobbyWords.length) title = `${hobbyWords[0]}：${title}`;
             }
-            
+
             const introTemplates = [
                 `穿越到${type==='all'?'异世界':type}，${rand(['秦风','林夜'])}觉醒${rand(cores)}${rand(suffixes)}。从此踏上无敌之路。`,
                 `全球降临，${rand(['苏晨','白夜'])}开局获得${rand(cores)}${rand(suffixes)}，碾压一切。`
             ];
             let intro = introTemplates[Math.floor(Math.random()*introTemplates.length)];
             if (userProfile.writing) intro = `（结合你的写作偏好）` + intro;
-            
+
             const avgRate = (refBooks.reduce((s,b)=>s+b.rate,0)/refBooks.length).toFixed(1);
             const totalReadRef = refBooks.reduce((s,b)=>s+b.allRead,0);
-            
+
             genTitle.innerText = title;
             genType.innerHTML = `<i class="fas fa-tag"></i> ${type==='all'?'玄幻奇幻':type}`;
             genReadRef.innerHTML = `<i class="fas fa-chart-line"></i> 参考阅读量: ${(totalReadRef/1e4).toFixed(0)}万`;
             genRate.innerHTML = `<i class="fas fa-star"></i> 预估评分: ${avgRate}`;
             genIntro.innerText = intro;
-            
+
             // 生成个性化分析
             const analysis = generatePersonalizedAnalysis(title, type, refBooks);
             analysisText.innerText = analysis;
-            
+
             let refHtml = refBooks.map(b => `<div class="ref-item"><span>《${b.title}》</span><span>${(b.allRead/1e4).toFixed(0)}w · ${b.rate}</span></div>`).join('');
             refHtml += `<div class="ref-item"><span>档案标签: ${userProfile.favoriteTypes[0]||'未选'} · ${userProfile.personality[0]||'未填'}</span><span>个性化加成</span></div>`;
             refList.innerHTML = refHtml;
-            
+
             miniChart.setOption({ series: [{ data: candidates.slice(0,5).map(b=>b.allRead/1e6) }] });
         }
 
@@ -700,10 +699,5 @@
         window.addEventListener('resize', ()=> miniChart?.resize());
     })();
 </script>
-</body>
-</html></title>
-</head>
-<body>
-
 </body>
 </html>

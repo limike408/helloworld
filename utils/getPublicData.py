@@ -7,36 +7,20 @@ import jieba
 _novelData = None
 
 def _load_data():
-    """加载 CSV 数据，自动检测编码"""
+    """加载 CSV 数据"""
     global _novelData
     if _novelData is None:
         base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         csv_path = os.path.join(base_dir, 'novelData.csv')
-        # 先尝试 utf-8，失败则尝试 gbk（中文 Windows 常见）
-        for enc in ['utf-8', 'gbk', 'gb18030', 'utf-8-sig']:
-            try:
-                _novelData = pd.read_csv(csv_path, encoding=enc)
-                print(f"[getPublicData] CSV 加载成功，编码: {enc}，共 {len(_novelData)} 条数据")
-                break
-            except UnicodeDecodeError:
-                continue
-        # 为每条数据补充 id（从 1 开始，使用 detailLink 作为唯一标识）
-        if 'detailLink' in _novelData.columns:
-            # 用 detailLink 的 hash 作为 id
-            _novelData['_internal_id'] = range(1, len(_novelData) + 1)
+        _novelData = pd.read_csv(csv_path, encoding='utf-8')
     return _novelData
 
 def getnovelData():
     """获取小说数据 - 返回字典列表供 Django 模板使用"""
     try:
         df = _load_data()
-        # 转换为字典列表，每行一个字典，并添加 id 字段
-        data_list = []
-        for idx, row in df.iterrows():
-            d = row.to_dict()
-            # 用 _internal_id 作为 id
-            d['id'] = d.get('_internal_id', idx + 1)
-            data_list.append(d)
+        # 转换为字典列表，每行一个字典
+        data_list = df.to_dict('records')
         return data_list
     except Exception as e:
         print(f"getnovelData 错误: {e}")

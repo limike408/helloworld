@@ -218,27 +218,20 @@ def addHistory(request, novelId):
 
 
 def delHistory(request, novelId):
-    """删除单条浏览历史（AJAX返回JSON，传统请求重定向）"""
-    uname = request.session.get('username')
-    if not uname:
-        return JsonResponse({'code': 401, 'msg': '请先登录'})
-
-    is_ajax = request.META.get('HTTP_X_REQUESTED_WITH', '') == 'XMLHttpRequest'
+    uanme = request.session.get('username')
+    userInfo = User.objects.get(username=uanme)
 
     try:
-        user = User.objects.get(username=uname)
-        deleted, _ = History.objects.filter(user=user, novelId=novelId).delete()
-        if deleted:
-            if is_ajax or request.method == 'POST':
-                return JsonResponse({'code': 200, 'msg': '已删除'})
-            return HttpResponseRedirect('/myApp/collectData/')
+        data = History.objects.filter(user=userInfo, novelId=novelId)
+        if data.exists():
+            data.delete()
+            print(f"取消收藏成功: 用户 {uanme}, 小说ID {novelId}")
         else:
-            return JsonResponse({'code': 404, 'msg': '记录不存在'})
+            print(f"收藏记录不存在: 用户 {uanme}, 小说ID {novelId}")
     except Exception as e:
-        print(f"删除历史失败: {e}")
-        if is_ajax or request.method == 'POST':
-            return JsonResponse({'code': 500, 'msg': str(e)})
-        return HttpResponseRedirect('/myApp/collectData/')
+        print(f"取消收藏失败: {e}")
+
+    return HttpResponseRedirect('/myApp/collectData/')
 
 
 def typeChart(request):
@@ -601,22 +594,21 @@ def radar(request):
 
 def logOut(request):
     request.session.clear()
-    return redirect('login')
-    return render(request, 'lead.html', {})
+    return redirect('myApp:login')
 
 def welcome(request):
     """欢迎页面 - 登录后的炫酷介绍页"""
     uname = request.session.get('username')
     if not uname:
-        return redirect('login')
+        return redirect('myApp:login')
     
     # 获取统计数据
     try:
-        articles = list(getAllArticles())
-        total_novels = len(articles)
-        total_authors = len(set(a.author for a in articles))
-        total_reads = sum(a.allRead for a in articles if a.allRead)
-        total_flowers = sum(a.allFlower for a in articles if a.allFlower)
+        novels = getnovelData()
+        total_novels = len(novels)
+        total_authors = len(set(n.get('author', '') for n in novels))
+        total_reads = sum(int(n.get('allRead', 0)) for n in novels)
+        total_flowers = sum(int(n.get('allFlower', 0)) for n in novels)
     except:
         total_novels = total_authors = total_reads = total_flowers = 0
     
@@ -631,7 +623,7 @@ def lead(request):
     """导航中心页面 - 转盤式导航"""
     uname = request.session.get('username')
     if not uname:
-        return redirect('login')
+        return redirect('myApp:login')
 
     return render(request, 'lead.html', {})
 
@@ -639,7 +631,7 @@ def firstPage(request):
     """图表展示首页 - 第一板块"""
     uname = request.session.get('username')
     if not uname:
-        return redirect('login')
+        return redirect('myApp:login')
     try:
         novelDataList = getnovelData()
         novels_json = json.dumps(novelDataList, ensure_ascii=False, default=str)
@@ -699,14 +691,13 @@ def firstPage(request):
         'novel_types': novel_types,
         'type_chart_json': type_chart_json,
     })
-    return render(request, 'lead.html', {})
 
 
 def secondPage(request):
     """检索专用页 - 第二板块"""
     uname = request.session.get('username')
     if not uname:
-        return redirect('login')
+        return redirect('myApp:login')
     try:
         novelDataList = getnovelData()
         novels_json = json.dumps(novelDataList, ensure_ascii=False, default=str)
@@ -748,7 +739,7 @@ def thirdPage(request):
     """网文燃纪·大神星图三级视界"""
     uname = request.session.get('username')
     if not uname:
-        return redirect('login')
+        return redirect('myApp:login')
     return render(request, 'thirdPage.html', {
         'username': uname,
     })
@@ -757,7 +748,7 @@ def fourthPage(request):
     """个人中心·用户主页"""
     uname = request.session.get('username')
     if not uname:
-        return redirect('login')
+        return redirect('myApp:login')
     
     import json
     
@@ -779,46 +770,22 @@ def fourthPage(request):
         history_records = History.objects.filter(user=user_obj).order_by('-id')[:20]
         history = []
         from utils.getPublicData import getnovelData
-        novels = getnovelData()
-
+        all_novels = {n['id']: n for n in getnovelData()}
+        
         for h in history_records:
-            # 尝试多种匹配策略
-            novel_info = None
-            nid = h.novelId
-            for n in novels:
-                link = str(n.get('detailLink', ''))
-                if (link == nid or
-                    link.endswith('/' + nid) or
-                    (nid.isdigit() and link.endswith('/' + nid))):
-                    novel_info = n
-                    break
-
+            novel_info = all_novels.get(h.novelId, {})
             history.append({
                 'id': h.novelId,
-                'title': novel_info.get('title', '未知小说') if novel_info else '未知小说',
-                'author': novel_info.get('author', '未知') if novel_info else '未知',
+                'title': novel_info.get('title', '未知小说'),
+                'author': novel_info.get('author', '未知'),
                 'browseTime': '最近'
             })
     except Exception as e:
         print(f"获取浏览记录失败: {e}")
         history = []
     
-    # 收藏记录
-    try:
-        from myApp.models import Collection
-        collection_records = Collection.objects.filter(user=user_obj).order_by('-collectTime')[:20]
-        collections = []
-        for c in collection_records:
-            collections.append({
-                'id': c.novelId,
-                'title': c.title or '未知小说',
-                'author': c.author or '未知',
-                'cover': c.cover or '',
-                'collectTime': c.collectTime.strftime('%Y-%m-%d') if c.collectTime else '最近'
-            })
-    except Exception as e:
-        print(f"获取收藏记录失败: {e}")
-        collections = []
+    # 收藏记录（暂设为空，实际需要 Collect 模型支持）
+    collections = []
     
     return render(request, 'fourthPage.html', {
         'username': uname,
@@ -828,299 +795,24 @@ def fourthPage(request):
     })
 
 
-# ==================== 个人中心 API 接口 ====================
-
-def updateProfile(request):
-    """更新用户个人资料"""
-    if request.method != 'POST':
-        return JsonResponse({'code': 405, 'msg': '仅支持 POST 请求'})
-
-    uname = request.session.get('username')
-    if not uname:
-        return JsonResponse({'code': 401, 'msg': '请先登录'})
-
-    try:
-        import json as json_module
-        body = json_module.loads(request.body)
-        nickname = body.get('nickname', '').strip()
-        email = body.get('email', '').strip()
-
-        user = User.objects.get(username=uname)
-        user.nickname = nickname
-        user.email = email
-        user.save()
-        return JsonResponse({'code': 200, 'msg': '保存成功'})
-    except User.DoesNotExist:
-        return JsonResponse({'code': 404, 'msg': '用户不存在'})
-    except Exception as e:
-        return JsonResponse({'code': 500, 'msg': f'保存失败: {str(e)}'})
-
-
-def changePassword(request):
-    """修改密码"""
-    if request.method != 'POST':
-        return JsonResponse({'code': 405, 'msg': '仅支持 POST 请求'})
-
-    uname = request.session.get('username')
-    if not uname:
-        return JsonResponse({'code': 401, 'msg': '请先登录'})
-
-    try:
-        import json as json_module
-        body = json_module.loads(request.body)
-        current_pwd = body.get('currentPassword', '')
-        new_pwd = body.get('newPassword', '')
-
-        if not current_pwd or not new_pwd:
-            return JsonResponse({'code': 400, 'msg': '密码不能为空'})
-
-        if len(new_pwd) < 6:
-            return JsonResponse({'code': 400, 'msg': '新密码长度至少6位'})
-
-        user = User.objects.get(username=uname)
-        if user.password != current_pwd:
-            return JsonResponse({'code': 400, 'msg': '当前密码错误'})
-
-        user.password = new_pwd
-        user.save()
-        return JsonResponse({'code': 200, 'msg': '密码修改成功'})
-    except User.DoesNotExist:
-        return JsonResponse({'code': 404, 'msg': '用户不存在'})
-    except Exception as e:
-        return JsonResponse({'code': 500, 'msg': f'修改失败: {str(e)}'})
-
-
-def addCollection(request):
-    """添加收藏"""
-    if request.method != 'POST':
-        return JsonResponse({'code': 405, 'msg': '仅支持 POST 请求'})
-
-    uname = request.session.get('username')
-    if not uname:
-        return JsonResponse({'code': 401, 'msg': '请先登录'})
-
-    try:
-        import json as json_module
-        body = json_module.loads(request.body)
-        novel_id = body.get('novelId', '')
-
-        if not novel_id:
-            return JsonResponse({'code': 400, 'msg': '小说ID不能为空'})
-
-        user = User.objects.get(username=uname)
-
-        # 查询小说详情 - 支持完整URL和纯ID两种形式
-        from utils.getPublicData import getnovelData
-        novels = getnovelData()
-        novel_info = None
-        for n in novels:
-            link = str(n.get('detailLink', ''))
-            # 匹配策略：完整URL | URL末尾 | 纯数字ID
-            if (link == novel_id or
-                link.endswith('/' + novel_id) or
-                link.endswith(novel_id) and '/' not in novel_id):
-                novel_info = n
-                break
-
-        title = novel_info.get('title', '未知小说') if novel_info else '未知小说'
-        author = novel_info.get('author', '') if novel_info else ''
-        cover = novel_info.get('cover', '') if novel_info else ''
-
-        # 去重：如果已收藏则直接返回成功
-        from myApp.models import Collection
-        obj, created = Collection.objects.get_or_create(
-            user=user,
-            novelId=novel_id,
-            defaults={'title': title, 'author': author, 'cover': cover}
-        )
-        if not created:
-            return JsonResponse({'code': 200, 'msg': '已收藏'})
-
-        return JsonResponse({'code': 200, 'msg': '收藏成功'})
-    except User.DoesNotExist:
-        return JsonResponse({'code': 404, 'msg': '用户不存在'})
-    except Exception as e:
-        return JsonResponse({'code': 500, 'msg': f'收藏失败: {str(e)}'})
-
-
-def delCollection(request, novelId):
-    """取消收藏"""
-    uname = request.session.get('username')
-    if not uname:
-        return JsonResponse({'code': 401, 'msg': '请先登录'})
-
-    try:
-        user = User.objects.get(username=uname)
-        from myApp.models import Collection
-        deleted, _ = Collection.objects.filter(user=user, novelId=novelId).delete()
-        if deleted:
-            return JsonResponse({'code': 200, 'msg': '已取消收藏'})
-        else:
-            return JsonResponse({'code': 404, 'msg': '收藏记录不存在'})
-    except Exception as e:
-        return JsonResponse({'code': 500, 'msg': f'取消失败: {str(e)}'})
-
-
-def clearCollections(request):
-    """清空所有收藏"""
-    if request.method != 'POST':
-        return JsonResponse({'code': 405, 'msg': '仅支持 POST 请求'})
-
-    uname = request.session.get('username')
-    if not uname:
-        return JsonResponse({'code': 401, 'msg': '请先登录'})
-
-    try:
-        user = User.objects.get(username=uname)
-        from myApp.models import Collection
-        Collection.objects.filter(user=user).delete()
-        return JsonResponse({'code': 200, 'msg': '已清空'})
-    except Exception as e:
-        return JsonResponse({'code': 500, 'msg': f'清空失败: {str(e)}'})
-
-
-def clearHistory(request):
-    """清空浏览历史"""
-    if request.method != 'POST':
-        return JsonResponse({'code': 405, 'msg': '仅支持 POST 请求'})
-
-    uname = request.session.get('username')
-    if not uname:
-        return JsonResponse({'code': 401, 'msg': '请先登录'})
-
-    try:
-        user = User.objects.get(username=uname)
-        History.objects.filter(user=user).delete()
-        return JsonResponse({'code': 200, 'msg': '已清空'})
-    except Exception as e:
-        return JsonResponse({'code': 500, 'msg': f'清空失败: {str(e)}'})
-
-
-# ==================== 灵感工坊（第五页） ====================
-
 def fifthPage(request):
-    """灵枢·灵感工坊 - 第五页"""
+    """阅读基因页面"""
     uname = request.session.get('username')
     if not uname:
-        return redirect('login')
-
+        return redirect('myApp:login')
+    
     try:
-        user = User.objects.get(username=uname)
-
-        # 1. 用户档案
-        try:
-            profile = UserProfile.objects.get(user=user)
-            user_profile = {
-                'gender': profile.gender,
-                'age': profile.age,
-                'personality': profile.get_personality_list(),
-                'hobby': profile.hobby,
-                'favoriteTypes': profile.get_favorite_types_list(),
-                'writing': profile.writing,
-                'authors': profile.get_authors_list(),
-            }
-        except UserProfile.DoesNotExist:
-            user_profile = {
-                'gender': '保密', 'age': '18-25',
-                'personality': [], 'hobby': '',
-                'favoriteTypes': [], 'writing': '', 'authors': []
-            }
-
-        # 2. 浏览历史（从 History 表）
-        from utils.getPublicData import getnovelData
-        novels = getnovelData()
-
-        history_records = History.objects.filter(user=user).order_by('-id')[:20]
-        user_history = []
-        for h in history_records:
-            nid = h.novelId
-            novel_info = None
-            for n in novels:
-                link = str(n.get('detailLink', ''))
-                if link == nid or link.endswith('/' + nid):
-                    novel_info = n
-                    break
-            user_history.append({
-                'title': novel_info.get('title', '未知小说') if novel_info else '未知小说',
-                'type': novel_info.get('type', '') if novel_info else '',
-            })
-
-        # 3. 收藏记录（从 Collection 表）
-        collection_records = Collection.objects.filter(user=user).order_by('-collectTime')[:20]
-        user_collect = []
-        for c in collection_records:
-            nid = c.novelId
-            novel_info = None
-            for n in novels:
-                link = str(n.get('detailLink', ''))
-                if link == nid or link.endswith('/' + nid):
-                    novel_info = n
-                    break
-            user_collect.append({
-                'title': novel_info.get('title', c.title) if novel_info else c.title or '未知小说',
-                'type': novel_info.get('type', '') if novel_info else '',
-                'author': novel_info.get('author', c.author) if novel_info else c.author or '',
-            })
-
-        # 4. 真实小说数据库（从 CSV 取 30 条用于前端展示）
-        # 只取有真实标题的数据，避免乱码
-        real_novels = []
-        for n in novels:
-            title = str(n.get('title', ''))
-            # 过滤掉乱码标题（标题中含 ? 或非中文乱码字符过多）
-            if title and len(title) > 3 and not title.startswith('?'):
-                real_novels.append({
-                    'title': title,
-                    'type': str(n.get('type', '')),
-                    'allRead': int(n.get('allRead', 0)),
-                    'rate': float(n.get('rate', 0)),
-                    'tags': str(n.get('简介') or '')[:30].split('，')[:3] if n.get('简介') else []
-                })
-            if len(real_novels) >= 30:
-                break
-
-        return render(request, 'fifthPage.html', {
-            'username': uname,
-            'user_profile_json': json.dumps(user_profile, ensure_ascii=False),
-            'user_history_json': json.dumps(user_history, ensure_ascii=False),
-            'user_collect_json': json.dumps(user_collect, ensure_ascii=False),
-            'real_novels_json': json.dumps(real_novels, ensure_ascii=False),
-        })
-
+        novelDataList = getnovelData()
+        novels_json = json.dumps(novelDataList, ensure_ascii=False, default=str)
     except Exception as e:
-        print(f"fifthPage 错误: {e}")
-        import traceback; traceback.print_exc()
-        return redirect('login')
-
-
-def saveUserProfile(request):
-    """保存用户灵感档案"""
-    if request.method != 'POST':
-        return JsonResponse({'code': 405, 'msg': '仅支持 POST 请求'})
-
-    uname = request.session.get('username')
-    if not uname:
-        return JsonResponse({'code': 401, 'msg': '请先登录'})
-
-    try:
-        import json as json_module
-        body = json_module.loads(request.body)
-        user = User.objects.get(username=uname)
-
-        profile, _ = UserProfile.objects.get_or_create(user=user)
-        profile.gender = body.get('gender', '保密')
-        profile.age = body.get('age', '18-25')
-        profile.personality = ','.join(body.get('personality', []))
-        profile.hobby = body.get('hobby', '')
-        profile.favorite_types = ','.join(body.get('favoriteTypes', []))
-        profile.writing = body.get('writing', '')
-        profile.authors = ','.join(body.get('authors', []))
-        profile.save()
-
-        return JsonResponse({'code': 200, 'msg': '档案保存成功'})
-    except Exception as e:
-        return JsonResponse({'code': 500, 'msg': f'保存失败: {str(e)}'})
-
+        print("fifthPage 数据加载异常:", e)
+        novelDataList = []
+        novels_json = '[]'
+    
+    return render(request, 'fifthPage.html', {
+        'username': uname,
+        'novels_json': novels_json,
+    })
 
 def login(request):
     if request.method == 'GET':
