@@ -1,0 +1,49 @@
+Books count: 2
+
+=== Book 1 ===
+  allFlower: 1352854
+  allRead: 24513812
+  author: '神刺'
+  authorDays: 925
+  authorImg: '//photo.faloo.com/default.jpg'
+  authorWords: 2960000
+  authorWork: 1
+  cover: 'http://img.faloo.com/Novel/498x705/1/1060/001060960.jpg'
+  detailLink: 'https://b.faloo.com/1360347.html'
+  monthFlower: 2128
+  monthRead: 146930
+  monthTicket: 0
+  rate: 9.9
+  reward: 67000.0
+  shareNum: 2
+  startTime: '2023-10-02'
+  title: '庇护所游戏：我能无限合成'
+  type: '玄幻奇幻'
+  updateTicket: 329
+  updateTime: '2026-04-06'
+  wordNum: 2946634
+  简介: '【飞卢小说网独家签约小说：庇护所游戏：我能无限合成】合成【庇护所核心】【深海巨兽骸骨】，获得移动版·生物殖装庇护所。 合成【女神雕像】【神格】，获得听话的女神女仆。 合成【长矛】【黑暗之血】，获得神器弑神之枪。 ...... 黑暗降临地球，带来了邪神与无数可怖的怪物，同时还有各种恐怖的天灾。 极寒
+
+=== Book 2 ===
+  allFlower: 51354
+  allRead: 2423023
+  author: '剑无风'
+  authorDays: 103
+  authorImg: '//photo.faloo.com/default.jpg'
+  authorWords: 1100000
+  authorWork: 1
+  cover: 'http://img.faloo.com/Novel/498x705/1/1620/001620116.jpg'
+  detailLink: 'https://b.faloo.com/1512087.html'
+  monthFlower: 2354
+  monthRead: 146402
+  monthTicket: 15
+  rate: 9.8
+  reward: 200.0
+  shareNum: 0
+  startTime: '2025-12-24'
+  title: '多子多福：无敌诸天，仙子请自重'
+  type: '玄幻奇幻'
+  updateTicket: 2
+  updateTime: '2026-04-07'
+  wordNum: 1095042
+  简介: '【飞卢小说网独家签约小说：多子多福：无敌诸天，仙子请自重】罗枫意外穿愈到玄幻世界，绑定神级系统，从此世间他处处都能得到大宝贝。 十万年功力，鸿蒙剑体，旷世典籍，无上神通，先天圣器，九转金丹...应有尽有！ 正值九天十地大劫，诡异与不祥破开封印大举进攻，人族大帝纷纷陨落，修行界生灵涂炭。 也就此刻，

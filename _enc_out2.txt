@@ -1,0 +1,7 @@
+File is valid UTF-8
+text-info at 10068: <p class="text-info">小说类型:{{ i.type }}</p>                        <p class="text-warning">评分{{ i.rate }}分</p>
+
+text-warning at 10146: <p class="text-warning">评分{{ i.rate }}分</p>                        <p class="text-secondary">总阅读量:{{ i.allRead }
+
+text-secondary at 10223: <p class="text-secondary">总阅读量:{{ i.allRead }}次</p>                    </p><a href="/myApp/delHistory/{{  i.deta
+

@@ -1,0 +1,523 @@
+﻿<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>小说优势分析 - 三维雷达</title>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- ECharts -->
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    }
+
+    body {
+      background: linear-gradient(145deg, #0b0e1a 0%, #12172f 100%);
+      min-height: 100vh;
+      padding: 24px 32px;
+      color: #eef3ff;
+    }
+    
+    /* 背景图 */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: url('/static/assets/img/bg_radar.jpg?v=20260410') center center / cover no-repeat;
+      opacity: 0.8;
+      z-index: -1;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 28px;
+    }
+
+    .header h1 {
+      font-weight: 600;
+      font-size: 2.2rem;
+      background: linear-gradient(135deg, #b1e5f7, #a0d6ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      letter-spacing: 2px;
+    }
+
+    /* 返回按钮 */
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 24px;
+      background: rgba(18, 25, 48, 0.7);
+      border: 1px solid #2e3f66;
+      border-radius: 30px;
+      color: #b8cef0;
+      font-size: 14px;
+      text-decoration: none;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+    }
+
+    .back-btn:hover {
+      background: rgba(30, 45, 80, 0.8);
+      border-color: #4f9eff;
+      color: #fff;
+      transform: translateX(-3px);
+    }
+
+    /* 控制栏 */
+    .control-bar {
+      background: rgba(18, 25, 48, 0.7);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid #2e3f66;
+      border-radius: 48px;
+      padding: 16px 28px;
+      margin-bottom: 30px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 25px 40px;
+      box-shadow: 0 15px 30px -8px #00000060;
+    }
+
+    .control-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .control-item i {
+      font-size: 1.5rem;
+      color: #4f9eff;
+      width: 28px;
+    }
+
+    .control-item label {
+      font-weight: 500;
+      color: #b8cef0;
+      margin-right: 8px;
+    }
+
+    .custom-select {
+      padding: 10px 22px;
+      background: #0f1a2b;
+      border: 1.5px solid #314b77;
+      border-radius: 40px;
+      color: white;
+      font-size: 1rem;
+      font-weight: 500;
+      cursor: pointer;
+      outline: none;
+      min-width: 220px;
+      transition: 0.25s;
+      box-shadow: inset 0 2px 5px #00000030;
+    }
+
+    .custom-select:hover {
+      border-color: #5ca0ff;
+      background: #14233e;
+    }
+
+    .mode-badge {
+      background: #1f3a60;
+      border-radius: 32px;
+      padding: 6px 20px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      border-left: 4px solid #3f9eff;
+    }
+
+    /* 图表区 */
+    .chart-card {
+      background: rgba(10, 18, 34, 0.2);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-radius: 32px;
+      padding: 20px 10px 10px 10px;
+      border: 1px solid #27416b;
+      box-shadow: 0 25px 40px -12px black;
+      margin-bottom: 30px;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      padding: 0 20px;
+      margin-bottom: 5px;
+    }
+
+    .chart-header h3 {
+      font-weight: 600;
+      font-size: 1.5rem;
+    }
+
+    .chart-container {
+      width: 100%;
+      height: 460px;
+    }
+
+    /* 解读卡片 */
+    .insight-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 30px;
+      margin-top: 15px;
+    }
+
+    .insight-card {
+      background: rgba(16, 28, 52, 0.75);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid #2f4a78;
+      border-radius: 26px;
+      padding: 24px 28px;
+      flex: 1 1 300px;
+      box-shadow: 0 15px 28px #00000050;
+    }
+
+    .insight-title {
+      font-size: 1.6rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px 20px;
+      margin: 20px 0;
+    }
+
+    .stat-item .stat-label { color: #a0b9dd; font-size: 0.9rem; }
+    .stat-number { font-size: 1.8rem; font-weight: 700; }
+
+    .advice-list { list-style: none; margin-top: 18px; }
+    .advice-list li { padding: 12px 0; border-bottom: 1px solid #2f4770; display: flex; gap: 12px; }
+    .trend-up { color: #4ed9b0; }
+    .trend-down { color: #ff7c7c; }
+
+    /* 标签切换 */
+    .tab-btns {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .tab-btn {
+      padding: 10px 24px;
+      background: rgba(30, 45, 80, 0.6);
+      border: 1px solid #3f5a8a;
+      border-radius: 30px;
+      color: #b8cef0;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .tab-btn.active {
+      background: rgba(59, 158, 255, 0.3);
+      border-color: #3f9eff;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1><i class="fas fa-chart-radar" style="margin-right: 16px;"></i>三维雷达 · 小说优势诊断</h1>
+  <a href="/myApp/lead/" class="back-btn">
+    <i class="fas fa-arrow-left"></i> 返回首页
+  </a>
+</div>
+
+<!-- 控制栏 -->
+<div class="control-bar">
+  <div class="control-item">
+    <i class="fas fa-tags"></i>
+    <label>分类</label>
+    <select id="typeSelect" class="custom-select" onchange="changeType(this.value)">
+      {% for t in types %}
+      <option value="{{ t }}" {% if t == selected_type %}selected{% endif %}>{{ t }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="control-item">
+    <i class="fas fa-book"></i>
+    <label>选择小说</label>
+    <select id="novelSelect" class="custom-select" onchange="changeNovel(this.value)">
+      {% for novel in novels %}
+      <option value="{{ novel.title }}" {% if novel.title == selected_novel %}selected{% endif %}>{{ novel.title }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="mode-badge" id="currentModeBadge">🏆 头部优势分析</div>
+</div>
+
+<!-- 标签切换：头部/底部 -->
+<div class="tab-btns">
+  <button class="tab-btn active" id="tabTop" onclick="switchTab('top')">🏆 头部小说 (前10)</button>
+  <button class="tab-btn" id="tabBottom" onclick="switchTab('bottom')">⚠️ 底部小说 (后3)</button>
+</div>
+
+<!-- 雷达图区 -->
+<div class="chart-card">
+  <div class="chart-header">
+    <h3 id="chartMainTitle"><i class="fas fa-crown" style="color: gold;"></i> 头部小说 · 多维对比</h3>
+    <span id="novelSubtitle" style="color: #b0caf0;">{{ selected_type }} - {{ selected_novel }}</span>
+  </div>
+  <div id="mainRadarChart" class="chart-container"></div>
+</div>
+
+<!-- 解读卡片 -->
+<div class="insight-row">
+  <div class="insight-card">
+    <div class="insight-title" id="insightIconTitle">
+      <i class="fas fa-rocket trend-up"></i> <span id="insightNovelName">{{ selected_novel }}</span>
+    </div>
+    
+    <!-- 统计数据 - 由 JavaScript 渲染 -->
+    <div class="stat-grid" id="statsGrid">
+      <div class="stat-item"><span class="stat-label">总阅读(万)</span><span class="stat-number" id="statRead">-</span></div>
+      <div class="stat-item"><span class="stat-label">鲜花(万)</span><span class="stat-number" id="statFlower">-</span></div>
+      <div class="stat-item"><span class="stat-label">评分</span><span class="stat-number" id="statRate">-</span></div>
+      <div class="stat-item"><span class="stat-label">字数(万)</span><span class="stat-number" id="statWord">-</span></div>
+      <div class="stat-item"><span class="stat-label">打赏</span><span class="stat-number" id="statReward">-</span></div>
+    </div>
+
+    <div style="background: #0f2340; border-radius: 20px; padding: 18px;">
+      <div style="font-weight: 600; margin-bottom: 12px;"><i class="fas fa-chart-line"></i> <span id="featureTitle">🔥 优势维度</span></div>
+      <div id="featureText">——</div>
+    </div>
+
+    <div style="margin-top: 20px;">
+      <div style="font-weight: 600; margin-bottom: 12px;"><i class="fas fa-route"></i> 优化路径</div>
+      <ul class="advice-list" id="adviceList"></ul>
+    </div>
+  </div>
+
+  <div class="insight-card" style="background: rgba(28, 32, 52, 0.75);">
+    <div style="font-size: 1.4rem; margin-bottom: 16px;"><i class="fas fa-dice-d6"></i> 指标说明</div>
+    <ul class="advice-list">
+      <li><i class="fas fa-eye"></i> <strong>阅读量</strong> — 人气基础，曝光核心</li>
+      <li><i class="fas fa-flower"></i> <strong>鲜花数</strong> — 粉丝黏性与活跃度</li>
+      <li><i class="fas fa-star"></i> <strong>评分</strong> — 口碑与质量反馈</li>
+      <li><i class="fas fa-file-alt"></i> <strong>字数</strong> — 内容厚度与追读潜力</li>
+      <li><i class="fas fa-gift"></i> <strong>打赏</strong> — 商业价值与铁粉支持</li>
+    </ul>
+    <div style="margin-top: 30px; background: #1a2942; border-radius: 18px; padding: 18px;">
+      <i class="fas fa-chart-pie"></i> <strong>灰色虚线</strong> = 该分类所有小说平均值<br>
+      <span style="color: #4ed9b0;">★ 彩色实心区域为当前小说表现</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ===== 接收 Django 数据 =====
+  var novelValues = {{ novel_values_json|safe }};
+  var avgValues = {{ avg_values_json|safe }};
+  var currentType = '{{ selected_type|escapejs }}';
+  var currentNovel = '{{ selected_novel|escapejs }}';
+  
+  // 底部小说数据
+  var bottomNovelList = {{ bottom_novel_list_json|safe }};
+  var bottomValues = {{ bottom_values_json|safe }};
+  var bottomNovel = '{{ selected_bottom_novel|escapejs }}';
+  
+  // 当前模式：top 或 bottom
+  var currentMode = 'top';
+
+  // 处理数据有效性
+  if (!Array.isArray(novelValues) || novelValues.length !== 5) novelValues = [50, 50, 50, 50, 50];
+  if (!Array.isArray(avgValues) || avgValues.length !== 5) avgValues = [50, 50, 50, 50, 50];
+  if (!Array.isArray(bottomValues) || bottomValues.length !== 5) bottomValues = [10, 10, 10, 10, 10];
+
+  // 初始化图表
+  var chart = echarts.init(document.getElementById('mainRadarChart'));
+  
+  // 标签维度
+  var indicatorLabels = ['阅读量', '鲜花', '评分', '字数', '打赏'];
+
+  // 渲染图表函数
+  function renderChart(isTop) {
+    var values = isTop ? novelValues : bottomValues;
+    var mainColor = isTop ? '#3b9eff' : '#ff6b8b';
+    var modeText = isTop ? '🏆 头部优势' : '⚠️ 底部短板';
+    var chartTitle = isTop ? '<i class="fas fa-crown" style="color: gold;"></i> 头部小说 · 多维对比' : '<i class="fas fa-exclamation-triangle" style="color: #ff7c7c;"></i> 底部小说 · 多维对比';
+    
+    // 更新标题
+    document.getElementById('currentModeBadge').textContent = modeText;
+    document.getElementById('chartMainTitle').innerHTML = chartTitle;
+    
+    var option = {
+      radar: {
+        indicator: [
+          {name: '阅读量', max: 100},
+          {name: '鲜花', max: 100},
+          {name: '评分', max: 100},
+          {name: '字数', max: 100},
+          {name: '打赏', max: 100}
+        ],
+        center: ['50%', '48%'],
+        radius: '60%',
+        axisName: { color: '#b8cef0', fontSize: 14 }
+      },
+      series: [{
+        type: 'radar',
+        data: [
+          {
+            value: avgValues,
+            name: '类型平均',
+            lineStyle: { type: 'dashed', color: '#888', width: 2 },
+            areaStyle: { color: 'rgba(136,136,136,0.05)' },
+            itemStyle: { color: '#888' },
+            symbol: 'circle',
+            symbolSize: 6
+          },
+          {
+            value: values,
+            name: isTop ? currentNovel : bottomNovel,
+            lineStyle: { color: mainColor, width: 3 },
+            areaStyle: { color: mainColor + '40' },
+            itemStyle: { color: mainColor, borderColor: '#fff', borderWidth: 2 },
+            symbol: 'diamond',
+            symbolSize: 8
+          }
+        ]
+      }],
+      tooltip: {
+        trigger: 'item',
+        backgroundColor: 'rgba(10, 10, 30, 0.9)',
+        borderColor: mainColor,
+        textStyle: { color: '#fff' }
+      },
+      legend: { bottom: 5, textStyle: { color: '#ddd' } }
+    };
+    
+    chart.setOption(option, true);
+  }
+
+  // 渲染分析卡片
+  function renderInsight(isTop) {
+    var values = isTop ? novelValues : bottomValues;
+    var name = isTop ? currentNovel : bottomNovel;
+    var featureTitle = isTop ? '🔥 优势维度' : '📉 主要短板';
+    var avg = avgValues;
+    var labels = ['阅读', '鲜花', '评分', '字数', '打赏'];
+    
+    // 使用归一化值估算真实数据（用于显示）
+    // normalized = (value / max) * 100， 反推: value ≈ normalized * max / 100
+    var globalMax = { read: 60000000, flower: 20000000, word: 10000000, reward: 2000000 };
+    var estRead = Math.round(values[0] * globalMax.read / 100 * 0.01 * 10000) / 100;
+    var estFlower = Math.round(values[1] * globalMax.flower / 100 * 0.01 * 10000) / 100;
+    var estRate = (values[2] / 100 * 10).toFixed(1);
+    var estWord = Math.round(values[3] * globalMax.word / 100 * 0.01 * 10000) / 100;
+    var estReward = Math.round(values[4] * globalMax.reward / 100 * 0.01);
+    document.getElementById('statRead').textContent = estRead + 'w';
+    document.getElementById('statFlower').textContent = estFlower + 'w';
+    document.getElementById('statRate').textContent = estRate;
+    document.getElementById('statWord').textContent = estWord + 'w';
+    document.getElementById('statReward').textContent = estReward;
+    
+    // 计算与平均值的差异
+    var diffIndices = [];
+    for (var i = 0; i < 5; i++) {
+      if (isTop ? values[i] > avg[i] + 2 : values[i] < avg[i] - 5) {
+        diffIndices.push(i);
+      }
+    }
+    
+    var diffText = diffIndices.length ? diffIndices.map(function(i) { return labels[i]; }).join('、') : (isTop ? '各项均衡，无明显突出优势' : '各项接近平均，但整体排名靠后');
+    diffText += isTop ? ' 显著高于平均' : ' 明显低于平均';
+    
+    // 更新标题
+    document.getElementById('insightNovelName').textContent = name;
+    document.getElementById('insightIconTitle').innerHTML = (isTop ? '<i class="fas fa-rocket trend-up"></i> ' : '<i class="fas fa-exclamation-triangle trend-down"></i> ') + name;
+    document.getElementById('featureTitle').textContent = featureTitle;
+    document.getElementById('featureText').textContent = diffText;
+    
+    // 生成建议
+    var adviceList = document.getElementById('adviceList');
+    adviceList.innerHTML = '';
+    
+    var advice;
+    if (isTop) {
+      advice = [
+        { idx: 0, text: '阅读量领先——强化曝光，多平台推荐' },
+        { idx: 1, text: '鲜花突出——维护粉丝，举办加更活动' },
+        { idx: 2, text: '高评分——保持文笔剧情，口碑发酵' },
+        { idx: 3, text: '字数较多——适合长线运营，吸引追读' },
+        { idx: 4, text: '打赏强劲——设计专属粉丝福利' }
+      ];
+    } else {
+      advice = [
+        { idx: 0, text: '阅读量低——优化书名/简介，争取推荐位' },
+        { idx: 1, text: '鲜花不足——加强互动求花，设置鲜花加更' },
+        { idx: 2, text: '评分偏低——打磨剧情，减少毒点' },
+        { idx: 3, text: '字数较少——加快更新，丰满故事' },
+        { idx: 4, text: '打赏少——增加爽点，培养土豪读者' }
+      ];
+    }
+    
+    for (var j = 0; j < advice.length; j++) {
+      if (diffIndices.includes(advice[j].idx)) {
+        adviceList.innerHTML += '<li><i class="fas fa-chevron-right"></i> ' + advice[j].text + '</li>';
+      }
+    }
+    
+    if (adviceList.children.length === 0) {
+      adviceList.innerHTML = '<li><i class="fas fa-chevron-right"></i> ' + (isTop ? '各项均衡，可参照同类作品打造爆点。' : '综合提升：参考同类头部作品写法，增加爆点。') + '</li>';
+    }
+  }
+
+  // 切换标签
+  function switchTab(mode) {
+    currentMode = mode;
+    var isTop = mode === 'top';
+    
+    document.getElementById('tabTop').className = isTop ? 'tab-btn active' : 'tab-btn';
+    document.getElementById('tabBottom').className = isTop ? 'tab-btn' : 'tab-btn active';
+    
+    renderChart(isTop);
+    renderInsight(isTop);
+  }
+
+  // 切换类型
+  function changeType(type) {
+    window.location.href = '/myApp/radar/?type=' + encodeURIComponent(type);
+  }
+
+  // 切换小说
+  function changeNovel(novel) {
+    var type = document.getElementById('typeSelect').value;
+    window.location.href = '/myApp/radar/?type=' + encodeURIComponent(type) + '&novel=' + encodeURIComponent(novel);
+  }
+
+  // 页面加载完成后初始化
+  renderChart(true);
+  renderInsight(true);
+
+  // 响应式调整
+  window.addEventListener('resize', function() {
+    chart.resize();
+  });
+</script>
+
+</body>
+</html>
+
+
+
+
+
+
+

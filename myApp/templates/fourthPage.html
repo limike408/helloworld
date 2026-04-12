@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人中心 · 小说智析</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter','Segoe UI','PingFang SC','Microsoft YaHei',sans-serif; }
+        
+        :root {
+            --primary: #2c9ab3;
+            --primary-light: #63D4D4;
+            --primary-dark: #1f6e8c;
+            --bg-gradient: linear-gradient(135deg, #e8f4fa 0%, #d4eaf3 100%);
+            --card-bg: rgba(255,255,255,0.85);
+            --border-color: rgba(99,212,212,0.3);
+            --text-primary: #1f6e8c;
+            --text-secondary: #5b8c9e;
+            --shadow: 0 8px 24px rgba(0,30,40,0.08);
+        }
+        
+        body {
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            padding: 24px;
+        }
+        
+        .container { max-width: 1200px; margin: 0 auto; }
+        
+        /* 顶部导航 */
+        .top-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding: 16px 24px;
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+        }
+        
+        .nav-left { display: flex; align-items: center; gap: 12px; }
+        .nav-logo {
+            font-size: 1.4rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .nav-title { color: var(--text-secondary); font-size: 0.9rem; }
+        
+        .nav-right { display: flex; gap: 12px; }
+        .nav-btn {
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            background: white;
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .nav-btn:hover { background: var(--primary-light); color: white; border-color: var(--primary-light); }
+        
+        /* 主网格布局 */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 24px;
+        }
+        
+        @media (max-width: 900px) {
+            .main-grid { grid-template-columns: 1fr; }
+        }
+        
+        /* 侧边栏 - 用户信息 */
+        .sidebar {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 28px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            text-align: center;
+            height: fit-content;
+            position: sticky;
+            top: 24px;
+        }
+        
+        .avatar-section { margin-bottom: 20px; }
+        
+        .avatar-wrapper {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 16px;
+        }
+        
+        .avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-light), var(--primary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            color: white;
+            font-weight: 600;
+            box-shadow: 0 8px 20px rgba(44,154,179,0.3);
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        
+        .avatar:hover { transform: scale(1.05); }
+        
+        .avatar-edit {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 32px;
+            height: 32px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            cursor: pointer;
+            color: var(--primary);
+            font-size: 0.8rem;
+        }
+        
+        .username {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+        
+        .user-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: linear-gradient(135deg, var(--primary-light), var(--primary));
+            color: white;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        
+        /* 用户统计 */
+        .user-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: 24px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border-color);
+        }
+        
+        .stat-item {
+            padding: 12px;
+            background: #f0f9fd;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .stat-item:hover { background: #e2f2f7; transform: translateY(-2px); }
+        
+        .stat-value { font-size: 1.5rem; font-weight: 700; color: var(--primary); }
+        .stat-label { font-size: 0.75rem; color: var(--text-secondary); margin-top: 4px; }
+        
+        /* 内容区域 */
+        .content-area { display: flex; flex-direction: column; gap: 20px; }
+        
+        /* 标签切换 */
+        .tab-nav {
+            display: flex;
+            gap: 8px;
+            background: var(--card-bg);
+            padding: 12px 16px;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            overflow-x: auto;
+        }
+        
+        .tab-btn {
+            padding: 10px 20px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: all 0.3s;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .tab-btn:hover { background: rgba(99,212,212,0.2); }
+        
+        .tab-btn.active {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+        }
+        
+        /* 内容卡片 */
+        .content-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            min-height: 400px;
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .card-actions { display: flex; gap: 10px; }
+        
+        .action-btn {
+            padding: 6px 14px;
+            border: 1px solid var(--border-color);
+            background: white;
+            color: var(--text-primary);
+            border-radius: 8px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .action-btn:hover { background: var(--primary-light); color: white; border-color: var(--primary-light); }
+        
+        .action-btn.danger:hover { background: #e8a87c; border-color: #e8a87c; }
+        
+        /* 记录列表 */
+        .record-list { display: flex; flex-direction: column; gap: 12px; }
+        
+        .record-item {
+            display: flex;
+            align-items: center;
+            padding: 14px;
+            background: #f8fcfe;
+            border-radius: 12px;
+            border: 1px solid transparent;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .record-item:hover {
+            background: white;
+            border-color: var(--primary-light);
+            transform: translateX(4px);
+        }
+        
+        .record-cover {
+            width: 60px;
+            height: 80px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #d4eaf3, #c5e1ed);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+        
+        .record-info { flex: 1; margin-left: 14px; overflow: hidden; }
+        
+        .record-title {
+            font-weight: 600;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 4px;
+        }
+        
+        .record-meta {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            display: flex;
+            gap: 12px;
+        }
+        
+        .record-actions {
+            display: flex;
+            gap: 8px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .record-item:hover .record-actions { opacity: 1; }
+        
+        .icon-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: white;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+        
+        .icon-btn:hover { color: var(--primary); border-color: var(--primary); }
+        .icon-btn.danger:hover { color: #e8a87c; border-color: #e8a87c; }
+        
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+        
+        .empty-state i { font-size: 3rem; margin-bottom: 16px; opacity: 0.5; }
+        
+        /* 表单样式 */
+        .form-section { padding: 0 20px; }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            font-size: 0.95rem;
+            color: var(--text-primary);
+            background: #f8fcfe;
+            transition: all 0.3s;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary-light);
+            background: white;
+        }
+        
+        .form-input:disabled {
+            background: #eef5fc;
+            color: var(--text-secondary);
+            cursor: not-allowed;
+        }
+        
+        .password-wrapper { position: relative; }
+        
+        .password-toggle {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+        
+        .save-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+        
+        .save-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(44,154,179,0.3);
+        }
+        
+        /* 动画 */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .content-card { animation: fadeInUp 0.5s ease; }
+        
+        /* 加载动画 */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+        }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--border-color);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Toast 提示 */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            padding: 14px 28px;
+            background: var(--primary);
+            color: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+            font-weight: 500;
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 1000;
+        }
+        
+        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+        
+        .toast.error { background: #e8a87c; }
+        .toast.success { background: #63D4D4; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 顶部导航 -->
+        <div class="top-nav">
+            <div class="nav-left">
+                <span class="nav-logo"><i class="fas fa-book-open"></i> 小说智析</span>
+                <span class="nav-title">| 个人中心</span>
+            </div>
+            <div class="nav-right">
+                <a href="/firstPage/" class="nav-btn"><i class="fas fa-chart-line"></i> 数据洞察</a>
+                <a href="/secondPage/" class="nav-btn"><i class="fas fa-search"></i> 小说检索</a>
+                <a href="/thirdPage/" class="nav-btn"><i class="fas fa-fire"></i> 热门榜单</a>
+                <a href="/logOut/" class="nav-btn"><i class="fas fa-sign-out-alt"></i> 退出</a>
+            </div>
+        </div>
+        
+        <!-- 主网格 -->
+        <div class="main-grid">
+            <!-- 侧边栏 -->
+            <div class="sidebar">
+                <div class="avatar-section">
+                    <div class="avatar-wrapper">
+                        <div class="avatar" id="userAvatar">{{ username|default:"U"|slice:":1"|upper }}</div>
+                        <div class="avatar-edit" title="更换头像" onclick="showToast('暂不支持更换头像')"><i class="fas fa-camera"></i></div>
+                    </div>
+                    <div class="username">{{ username|default:"未登录" }}</div>
+                    <span class="user-badge"><i class="fas fa-certificate"></i> VIP 会员</span>
+                </div>
+                
+                <div class="user-stats">
+                    <div class="stat-item" onclick="switchTab('collections')">
+                        <div class="stat-value" id="collectCount">0</div>
+                        <div class="stat-label">收藏数量</div>
+                    </div>
+                    <div class="stat-item" onclick="switchTab('history')">
+                        <div class="stat-value" id="historyCount">0</div>
+                        <div class="stat-label">浏览记录</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 内容区域 -->
+            <div class="content-area">
+                <!-- 标签导航 -->
+                <div class="tab-nav">
+                    <button class="tab-btn active" data-tab="profile" onclick="switchTab('profile')">
+                        <i class="fas fa-user"></i> 个人资料
+                    </button>
+                    <button class="tab-btn" data-tab="collections" onclick="switchTab('collections')">
+                        <i class="fas fa-heart"></i> 收藏记录
+                    </button>
+                    <button class="tab-btn" data-tab="history" onclick="switchTab('history')">
+                        <i class="fas fa-history"></i> 浏览记录
+                    </button>
+                    <button class="tab-btn" data-tab="security" onclick="switchTab('security')">
+                        <i class="fas fa-shield-alt"></i> 账号安全
+                    </button>
+                </div>
+                
+                <!-- 个人资料 -->
+                <div class="content-card" id="tab-profile">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fas fa-user-circle"></i> 个人资料</h3>
+                        <div class="card-actions">
+                            <button class="action-btn" onclick="enableEdit()"><i class="fas fa-edit"></i> 编辑</button>
+                        </div>
+                    </div>
+                    <div class="form-section">
+                        <div class="form-group">
+                            <label class="form-label">用户名</label>
+                            <input type="text" class="form-input" id="username" value="{{ username|default:'' }}" disabled>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">昵称</label>
+                            <input type="text" class="form-input" id="nickname" value="{{ nickname|default:username|default:'' }}" placeholder="请输入昵称">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">邮箱</label>
+                            <input type="email" class="form-input" id="email" value="{{ email|default:'' }}" placeholder="请输入邮箱">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">注册时间</label>
+                            <input type="text" class="form-input" value="{{ register_time|default:'2024-01-01' }}" disabled>
+                        </div>
+                        <button class="save-btn" onclick="saveProfile()"><i class="fas fa-save"></i> 保存修改</button>
+                    </div>
+                </div>
+                
+                <!-- 收藏记录 -->
+                <div class="content-card" id="tab-collections" style="display: none;">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fas fa-heart"></i> 我的收藏</h3>
+                        <div class="card-actions">
+                            <button class="action-btn danger" onclick="clearAllCollections()"><i class="fas fa-trash-alt"></i> 清空</button>
+                        </div>
+                    </div>
+                    <div class="record-list" id="collectionsList">
+                        <div class="loading"><div class="spinner"></div></div>
+                    </div>
+                </div>
+                
+                <!-- 浏览记录 -->
+                <div class="content-card" id="tab-history" style="display: none;">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fas fa-history"></i> 浏览记录</h3>
+                        <div class="card-actions">
+                            <button class="action-btn" onclick="refreshHistory()"><i class="fas fa-sync-alt"></i> 刷新</button>
+                            <button class="action-btn danger" onclick="clearAllHistory()"><i class="fas fa-trash-alt"></i> 清空</button>
+                        </div>
+                    </div>
+                    <div class="record-list" id="historyList">
+                        <div class="loading"><div class="spinner"></div></div>
+                    </div>
+                </div>
+                
+                <!-- 账号安全 -->
+                <div class="content-card" id="tab-security" style="display: none;">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fas fa-shield-alt"></i> 账号安全</h3>
+                    </div>
+                    <div class="form-section">
+                        <div class="form-group">
+                            <label class="form-label">当前密码</label>
+                            <div class="password-wrapper">
+                                <input type="password" class="form-input" id="currentPassword" placeholder="请输入当前密码">
+                                <i class="fas fa-eye password-toggle" onclick="togglePassword('currentPassword')"></i>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">新密码</label>
+                            <div class="password-wrapper">
+                                <input type="password" class="form-input" id="newPassword" placeholder="请输入新密码">
+                                <i class="fas fa-eye password-toggle" onclick="togglePassword('newPassword')"></i>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">确认新密码</label>
+                            <div class="password-wrapper">
+                                <input type="password" class="form-input" id="confirmPassword" placeholder="请再次输入新密码">
+                                <i class="fas fa-eye password-toggle" onclick="togglePassword('confirmPassword')"></i>
+                            </div>
+                        </div>
+                        <button class="save-btn" onclick="changePassword()"><i class="fas fa-lock"></i> 修改密码</button>
+                        
+                        <div style="margin-top: 30px; padding: 20px; background: #f0f9fd; border-radius: 12px;">
+                            <h4 style="color: var(--text-primary); margin-bottom: 12px;"><i class="fas fa-info-circle"></i> 安全提示</h4>
+                            <ul style="color: var(--text-secondary); font-size: 0.85rem; line-height: 1.8; padding-left: 20px;">
+                                <li>密码长度至少 6 位字符</li>
+                                <li>建议使用字母、数字组合</li>
+                                <li>定期更换密码可以提高账户安全性</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast 提示 -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // 全局数据
+        window.userData = {{ user_data_json|safe }};
+        window.collections = {{ collections_json|safe }};
+        window.history = {{ browse_history_json|safe }};
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            loadUserData();
+            loadCollections();
+            loadHistory();
+        });
+        
+        // 加载用户数据
+        function loadUserData() {
+            if (window.userData) {
+                document.getElementById('username').value = window.userData.username || '';
+                document.getElementById('nickname').value = window.userData.nickname || '';
+                document.getElementById('email').value = window.userData.email || '';
+            }
+        }
+        
+        // 加载收藏
+        function loadCollections() {
+            const list = document.getElementById('collectionsList');
+            const data = window.collections || [];
+            
+            document.getElementById('collectCount').textContent = data.length;
+            
+            if (data.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-heart-broken"></i>
+                        <div>暂无收藏记录</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            list.innerHTML = data.map((item, index) => `
+                <div class="record-item" onclick="viewBook('${item.id}')">
+                    <div class="record-cover"><i class="fas fa-book"></i></div>
+                    <div class="record-info">
+                        <div class="record-title">${item.title || '未知小说'}</div>
+                        <div class="record-meta">
+                            <span><i class="fas fa-user"></i> ${item.author || '未知'}</span>
+                            <span><i class="fas fa-clock"></i> ${item.collectTime || '最近'}</span>
+                        </div>
+                    </div>
+                    <div class="record-actions">
+                        <button class="icon-btn danger" onclick="event.stopPropagation(); removeCollection('${item.id}')" title="取消收藏">
+                            <i class="fas fa-heart-broken"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // 加载浏览历史
+        function loadHistory() {
+            const list = document.getElementById('historyList');
+            const data = window.history || [];
+            
+            document.getElementById('historyCount').textContent = data.length;
+            
+            if (data.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-history"></i>
+                        <div>暂无浏览记录</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            list.innerHTML = data.map((item, index) => `
+                <div class="record-item" onclick="viewBook('${item.id}')">
+                    <div class="record-cover"><i class="fas fa-book-open"></i></div>
+                    <div class="record-info">
+                        <div class="record-title">${item.title || '未知小说'}</div>
+                        <div class="record-meta">
+                            <span><i class="fas fa-user"></i> ${item.author || '未知'}</span>
+                            <span><i class="fas fa-clock"></i> ${item.browseTime || '最近'}</span>
+                        </div>
+                    </div>
+                    <div class="record-actions">
+                        <button class="icon-btn" onclick="event.stopPropagation(); addCollection('${item.id}')" title="收藏">
+                            <i class="fas fa-heart"></i>
+                        </button>
+                        <button class="icon-btn danger" onclick="event.stopPropagation(); removeHistory('${item.id}')" title="删除">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // 切换标签
+        function switchTab(tabName) {
+            // 更新按钮状态
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tab === tabName);
+            });
+            
+            // 更新内容显示
+            document.querySelectorAll('.content-card').forEach(card => {
+                card.style.display = 'none';
+            });
+            
+            const targetCard = document.getElementById('tab-' + tabName);
+            if (targetCard) {
+                targetCard.style.display = 'block';
+            }
+            
+            // 加载对应数据
+            if (tabName === 'collections') loadCollections();
+            if (tabName === 'history') loadHistory();
+        }
+        
+        // 编辑资料
+        function enableEdit() {
+            const inputs = document.querySelectorAll('#tab-profile .form-input');
+            inputs.forEach(input => {
+                if (!input.disabled || input.id === 'username') return;
+                input.disabled = false;
+                input.style.borderColor = '#63D4D4';
+            });
+            showToast('已开启编辑模式', 'success');
+        }
+        
+        // 保存资料
+        function saveProfile() {
+            const nickname = document.getElementById('nickname').value;
+            const email = document.getElementById('email').value;
+            
+            // 模拟保存
+            fetch('/myApp/updateProfile/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({nickname, email})
+            }).then(() => {
+                showToast('保存成功', 'success');
+                document.querySelectorAll('#tab-profile .form-input:not(:first)').forEach(i => i.disabled = true);
+            }).catch(() => {
+                showToast('保存失败', 'error');
+            });
+        }
+        
+        // 切换密码显示
+        function togglePassword(inputId) {
+            const input = document.getElementById(inputId);
+            const icon = input.nextElementSibling;
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+        
+        // 修改密码
+        function changePassword() {
+            const current = document.getElementById('currentPassword').value;
+            const newPwd = document.getElementById('newPassword').value;
+            const confirm = document.getElementById('confirmPassword').value;
+            
+            if (!current || !newPwd || !confirm) {
+                showToast('请填写完整信息', 'error');
+                return;
+            }
+            
+            if (newPwd.length < 6) {
+                showToast('密码长度至少6位', 'error');
+                return;
+            }
+            
+            if (newPwd !== confirm) {
+                showToast('两次密码不一致', 'error');
+                return;
+            }
+            
+            fetch('/myApp/changePassword/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({currentPassword: current, newPassword: newPwd})
+            }).then(res => res.json())
+            .then(data => {
+                if (data.code === 200) {
+                    showToast('密码修改成功', 'success');
+                    document.getElementById('currentPassword').value = '';
+                    document.getElementById('newPassword').value = '';
+                    document.getElementById('confirmPassword').value = '';
+                } else {
+                    showToast(data.msg || '修改失败', 'error');
+                }
+            }).catch(() => {
+                showToast('修改失败', 'error');
+            });
+        }
+        
+        // 查看小说
+        function viewBook(novelId) {
+            window.location.href = '/book/?id=' + novelId;
+        }
+        
+        // 添加收藏
+        function addCollection(novelId) {
+            fetch('/myApp/addCollection/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({novelId})
+            }).then(res => res.json())
+            .then(data => {
+                if (data.code === 200) {
+                    showToast('收藏成功', 'success');
+                    loadCollections();
+                } else {
+                    showToast(data.msg || '收藏失败', 'error');
+                }
+            });
+        }
+        
+        // 取消收藏
+        function removeCollection(novelId) {
+            fetch('/myApp/delCollection/' + novelId + '/', {method: 'POST'})
+            .then(res => res.json())
+            .then(data => {
+                if (data.code === 200) {
+                    showToast('已取消收藏', 'success');
+                    loadCollections();
+                }
+            });
+        }
+        
+        // 删除浏览记录
+        function removeHistory(novelId) {
+            fetch('/myApp/delHistory/' + novelId + '/', {method: 'POST'})
+            .then(res => res.json())
+            .then(data => {
+                if (data.code === 200) {
+                    showToast('已删除', 'success');
+                    loadHistory();
+                }
+            });
+        }
+        
+        // 清空收藏
+        function clearAllCollections() {
+            if (confirm('确定清空所有收藏吗？')) {
+                fetch('/myApp/clearCollections/', {method: 'POST'})
+                .then(res => res.json())
+                .then(data => {
+                    showToast('已清空', 'success');
+                    loadCollections();
+                });
+            }
+        }
+        
+        // 清空浏览历史
+        function clearAllHistory() {
+            if (confirm('确定清空所有浏览记录吗？')) {
+                fetch('/myApp/clearHistory/', {method: 'POST'})
+                .then(res => res.json())
+                .then(data => {
+                    showToast('已清空', 'success');
+                    loadHistory();
+                });
+            }
+        }
+        
+        // 刷新浏览历史
+        function refreshHistory() {
+            fetch('/myApp/getBrowseHistory/')
+            .then(res => res.json())
+            .then(data => {
+                if (data.code === 200) {
+                    window.history = data.data;
+                    loadHistory();
+                    showToast('已刷新', 'success');
+                }
+            });
+        }
+        
+        // Toast 提示
+        function showToast(message, type = '') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast show ' + type;
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2500);
+        }
+    </script>
+</body>
+</html>

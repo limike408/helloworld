@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>飞卢·作者热力星图 | 文豪炽焰 阅读热浪</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Poppins', 'Inter', system-ui, -apple-system, 'BlinkMacSystemFont', sans-serif;
+            background-image: url("/static/assets/img/bg_hotChart.png"); background-size: cover; background-position: center; background-repeat: no-repeat;
+            min-height: 100vh;
+            padding: 2rem 1.5rem;
+            color: #eef5ff;
+        }
+
+        /* 动态星空粒子背景 */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: radial-gradient(1px 1px at 15% 30%, rgba(80,180,255,0.3), transparent),
+                              radial-gradient(2px 2px at 85% 65%, rgba(200,120,255,0.2), transparent),
+                              radial-gradient(1px 1px at 45% 85%, rgba(0,210,255,0.4), transparent);
+            background-size: 250px 250px, 300px 300px, 200px 200px;
+            background-repeat: no-repeat;
+            pointer-events: none;
+            animation: starDrift 36s infinite alternate;
+            z-index: 0;
+        }
+
+        @keyframes starDrift {
+            0% { background-position: 0% 0%, 0% 0%, 0% 0%; opacity: 0.5; }
+            100% { background-position: 20% 30%, 12% 20%, 8% 25%; opacity: 1; }
+        }
+
+        /* 主容器 */
+        .dashboard {
+            position: relative;
+            z-index: 10;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* 头部炫光 */
+        .hero {
+            text-align: center;
+            margin-bottom: 2.5rem;
+            backdrop-filter: blur(6px);
+            background: rgba(5, 25, 35, 0.45);
+            border-radius: 64px;
+            padding: 1.2rem 2rem;
+            border: 1px solid rgba(60, 180, 220, 0.5);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+        }
+
+        .hero h1 {
+            font-size: 2.6rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #E0F2FE, #7FD4E8, #4F9FC6);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: 1px;
+        }
+
+        .hero p {
+            font-size: 1rem;
+            opacity: 0.85;
+            margin-top: 8px;
+            color: #c7e9ff;
+        }
+
+        /* 指标看板 */
+        .stats-panel {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 1.2rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .stat-card {
+            background: rgba(12, 35, 45, 0.65);
+            backdrop-filter: blur(12px);
+            border-radius: 32px;
+            padding: 1rem 1.6rem;
+            flex: 1;
+            min-width: 140px;
+            border: 1px solid rgba(70, 190, 230, 0.5);
+            transition: 0.2s;
+            text-align: center;
+        }
+
+        .stat-card .stat-value {
+            font-size: 2.1rem;
+            font-weight: 800;
+            background: linear-gradient(145deg, #FFE6B0, #B3E4F5);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+            color: #b9e2fa;
+            margin-top: 6px;
+        }
+
+        /* 热力说明 + 搜索 */
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .legend {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(0, 20, 28, 0.7);
+            backdrop-filter: blur(4px);
+            padding: 8px 20px;
+            border-radius: 60px;
+            font-size: 0.8rem;
+        }
+
+        .legend-gradient {
+            width: 140px;
+            height: 18px;
+            background: linear-gradient(90deg, #2c7da0, #f4c542, #e76f51, #d62828);
+            border-radius: 30px;
+        }
+
+        .search-box {
+            background: rgba(20, 45, 55, 0.8);
+            backdrop-filter: blur(8px);
+            border: 1px solid #2c9ab3;
+            border-radius: 48px;
+            padding: 8px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .search-box input {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #f0fcff;
+            font-size: 0.9rem;
+            width: 180px;
+        }
+
+        .search-box input::placeholder {
+            color: #8ab3c2;
+        }
+
+        .search-box button {
+            background: #2f8eaa;
+            border: none;
+            padding: 4px 12px;
+            border-radius: 30px;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .search-box button:hover {
+            background: #46b5d4;
+            box-shadow: 0 0 8px cyan;
+        }
+
+        /* 作者热力网格 - 炫酷卡片矩阵 */
+        .authors-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1.2rem;
+            margin-top: 1rem;
+        }
+
+        .author-card {
+            background: rgba(10, 30, 40, 0.65);
+            backdrop-filter: blur(10px);
+            border-radius: 28px;
+            padding: 1.2rem 0.9rem;
+            transition: all 0.25s ease;
+            cursor: pointer;
+            border: 1px solid rgba(80, 190, 220, 0.3);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            position: relative;
+            overflow: hidden;
+            text-align: center;
+        }
+
+        /* 热力背景光效 (宽度动态由js内联style控制热力色) */
+        .author-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 30% 20%, rgba(255,215,140,0.15), transparent);
+            opacity: 0;
+            transition: 0.3s;
+            pointer-events: none;
+        }
+
+        .author-card:hover {
+            transform: translateY(-6px) scale(1.02);
+            border-color: #7ad0e8;
+            box-shadow: 0 20px 28px -8px rgba(0,160,210,0.4);
+        }
+
+        .author-card:hover::before {
+            opacity: 0.6;
+        }
+
+        .author-name {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #F5F9FF;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+            white-space: nowrap;
+            overflow-x: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .author-stats {
+            font-size: 0.75rem;
+            color: #b9e2f5;
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 6px;
+        }
+
+        .heat-badge {
+            font-size: 0.7rem;
+            background: rgba(0,0,0,0.5);
+            padding: 2px 10px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+
+        /* 自定义悬浮tooltip (炫酷玻璃效果) */
+        .custom-tooltip {
+            position: fixed;
+            background: rgba(8, 28, 40, 0.95);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(80, 210, 240, 0.7);
+            border-radius: 24px;
+            padding: 14px 22px;
+            z-index: 1000;
+            pointer-events: none;
+            font-size: 0.9rem;
+            color: #f0fcff;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5), 0 0 0 1px rgba(100,200,240,0.3);
+            transition: opacity 0.18s;
+            opacity: 0;
+            white-space: nowrap;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+        }
+
+        .custom-tooltip strong {
+            color: #ffd966;
+        }
+
+        .no-result {
+            text-align: center;
+            padding: 3rem;
+            font-size: 1.2rem;
+            background: rgba(0,0,0,0.4);
+            border-radius: 48px;
+            width: 100%;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 3rem;
+            font-size: 0.7rem;
+            opacity: 0.6;
+        }
+
+        @media (max-width: 680px) {
+            .authors-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            }
+            .author-name {
+                font-size: 0.9rem;
+            }
+            .hero h1 {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <div class="hero">
+        <h1>✨ 作者热力星云 · 文豪炽焰 ✨</h1>
+        <p>悬浮作者卡片 · 阅读热力色谱 | 总阅读量越高 色越炽红</p>
+    </div>
+
+    <!-- 统计摘要 -->
+    <div class="stats-panel" id="statsPanel"></div>
+
+    <div class="toolbar">
+        <div class="legend">
+            <span>🔥 热度梯度</span>
+            <div class="legend-gradient"></div>
+            <span>冷 → 炽热</span>
+        </div>
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="🔍 搜索作者名..." autocomplete="off">
+            <button id="searchBtn">检索</button>
+            <button id="resetBtn" style="background:#2c5e70;">重置</button>
+        </div>
+    </div>
+
+    <div id="authorsGrid" class="authors-grid"></div>
+    <footer>数据基于飞卢小说真实作品聚合 · 悬浮卡片展示作者作品数/总阅读量/总鲜花</footer>
+</div>
+
+<!-- 悬浮tooltip层 -->
+<div id="floatingTooltip" class="custom-tooltip"></div>
+
+<script>
+    // --------------------------------------------------------------
+    // 基于提供的飞卢小说CSV数据（聚合作者信息）
+    // 从原始数据中提取关键字段，为了保证热力图的丰富性，采用附件中真实记录
+    // （使用用户之前提供 CSV 中的一部分核心数据 + 补充聚合逻辑）
+    // --------------------------------------------------------------
+    const csvData = `type,title,cover,author,authorImg,authorWork,authorWords,authorDays,monthRead,monthFlower,allRead,allFlower,wordNum,updateTicket,reward,monthTicket,shareNum,rate,startTime,updateTime,detailLink
+玄幻奇幻,全球杀戮：开局觉醒sss级天赋,http://img.faloo.com/Novel/498x705/1/1603/001603592.jpg,秦家公子,//photo.faloo.com/default.jpg,3,22770000,2739,161246,3981,60207075,8610772,11185729,4835,1103000.0,107,16,10,2021-09-09,2026-04-06,https://b.faloo.com/1029709.html
+玄幻奇幻,庇护所游戏：我能无限合成,http://img.faloo.com/Novel/498x705/1/1060/001060960.jpg,神刺,//photo.faloo.com/default.jpg,1,2960000,925,146930,2128,24513812,1352854,2946634,329,67000.0,0,2,9.9,2023-10-02,2026-04-06,https://b.faloo.com/1360347.html
+玄幻奇幻,多子多福：无敌诸天，仙子请自重,http://img.faloo.com/Novel/498x705/1/1620/001620116.jpg,剑无风,//photo.faloo.com/default.jpg,1,1100000,103,146402,2354,2423023,51354,1095042,2,200.0,15,0,9.8,2025-12-24,2026-04-07,https://b.faloo.com/1512087.html
+玄幻奇幻,玄幻：强娶圣女，打造不朽仙族,http://img.faloo.com/Novel/498x705/1/1027/001027572.jpg,天子三笑,//photo.faloo.com/default.jpg,12,18030000,2198,148145,2116,24334833,263390,3292354,54,336000.0,0,0,9.8,2023-06-23,2026-04-06,https://b.faloo.com/1329878.html
+玄幻奇幻,洪荒：悟性逆天，我后人族证混元,http://img.faloo.com/Novel/498x705/1/1612/001612869.jpg,天榜收入暴涨,//photo.faloo.com/default.jpg,17,15260000,297,146422,2107,3673180,5832,1593296,0,100.0,0,0,9.0,2025-11-03,2026-04-07,https://b.faloo.com/1504546.html
+同人小说,综漫：从零开始组建神群,http://img.faloo.com/Novel/498x705/1/1080/001080654.jpg,妖神级皮卡丘,http://photo.faloo.com/160x120/0/215/215498.jpg,3,20580000,3232,240031,34453,43251165,9736831,7503358,838,516000.0,95,0,10,2022-10-18,2026-04-07,https://b.faloo.com/1236995.html
+都市言情,名义：开局进部，汉大帮献上忠诚,http://img.faloo.com/Novel/498x705/1/1616/001616843.jpg,雷人大王,//photo.faloo.com/default.jpg,6,9000000,3552,185726,6327,4186154,320089,1428873,66,55000.0,12,5,8.6,2025-12-01,2026-04-07,https://b.faloo.com/1508571.html
+军事历史,盘点各国核武数量，樱花国负二！,http://img.faloo.com/Novel/498x705/1/1624/001624490.jpg,吃个瓜,//photo.faloo.com/default.jpg,2,4920000,2185,174390,3225,1814470,15095,804556,0,888.0,6,0,8.2,2026-01-30,2026-04-06,https://b.faloo.com/1516702.html
+科幻网游,星穹铁道：我在仙舟开发手游,http://img.faloo.com/Novel/498x705/1/1118/001118574.jpg,重生的君麻吕,http://photo.faloo.com/160x120/0/581/581586.jpg,5,6340000,1785,215569,7811,28188522,1628182,3100950,678,84000.0,27,3,9.7,2024-04-30,2026-04-06,https://b.faloo.com/1412043.html
+武侠仙侠,综武：我打爆所有排行榜,http://img.faloo.com/Novel/498x705/1/1625/001625932.jpg,昼司,http://photo.faloo.com/160x120/0/916/916370.jpg,3,5010000,339,241505,34261,3508423,737102,1445972,68,11000.0,90,0,9.6,2025-12-22,2026-04-07,https://b.faloo.com/1511766.html
+恐怖灵异,爱情公寓之盗墓系统,http://img.faloo.com/Novel/498x705/0/257/000257823.jpg,发丘中郎将,//photo.faloo.com/default.jpg,2,10460000,2875,158204,10271,58509894,3399177,9717250,1667,395000.0,0,252,10,2019-02-21,2026-04-07,https://b.faloo.com/562763.html
+青春校园,综漫末日：开局雪乃母女上门求助,http://img.faloo.com/Novel/498x705/1/1629/001629405.jpg,我爱摸鱼啊,//photo.faloo.com/default.jpg,1,240000,19,153343,3790,369860,6025,242097,0,300.0,17,0,9.9,2026-03-22,2026-04-06,https://b.faloo.com/1521847.html
+玄幻奇幻,全民领主：我掀起植物异化狂潮,http://img.faloo.com/Novel/498x705/0/957/000957248.jpg,冲锋懒羊羊,//photo.faloo.com/default.jpg,2,3530000,1723,145674,2110,26022268,693295,3171953,60,16000.0,0,0,10,2022-12-13,2026-04-07,https://b.faloo.com/1260385.html
+同人小说,神奇宝贝：完美开局,http://img.faloo.com/Novel/498x705/0/442/000442616.jpg,黑白的假面,http://photo.faloo.com/160x120/0/312/312633.jpg,11,17730000,3014,154819,3473,55073582,3578865,11898538,369,431000.0,13,43,10,2019-07-27,2026-04-06,https://b.faloo.com/634550.html
+都市言情,神豪：从零踏上世界巅峰！,http://img.faloo.com/Novel/498x705/0/819/000819045.jpg,白魔海,http://photo.faloo.com/160x120/0/486/486053.jpg,3,10350000,2143,166758,5535,68810028,22847870,9500310,3416,2470000.0,3,23,10,2020-06-03,2026-04-07,https://b.faloo.com/770959.html
+军事历史,大明：暴躁型御史，百官跪求饶命,http://img.faloo.com/Novel/498x705/1/1235/001235239.jpg,天蚕马铃薯啊,//photo.faloo.com/default.jpg,51,71150000,2120,151183,2183,16447813,48639,8489507,22,2900.0,0,0,9.7,2024-06-12,2026-04-07,https://b.faloo.com/1422540.html
+武侠仙侠,洪荒：国术纵横,http://img.faloo.com/Novel/498x705/0/605/000605702.jpg,混沌仙尊,//photo.faloo.com/default.jpg,15,25250000,2094,152856,2100,35334275,174543,3869375,16,381000.0,0,0,9.9,2021-01-29,2026-04-07,https://b.faloo.com/899219.html
+科幻网游,我的战舰能升级,http://img.faloo.com/Novel/498x705/0/689/000689499.jpg,酣歌,http://photo.faloo.com/160x120/0/471/471531.jpg,1,6930000,2063,187285,9404,60127608,18195576,6926486,2689,1605000.0,18,5,10,2020-08-12,2026-04-06,https://b.faloo.com/810693.html
+玄幻奇幻,洪荒：人在阐教，我以易成道,http://img.faloo.com/Novel/498x705/1/1558/001558036.jpg,神龙无敌,//photo.faloo.com/default.jpg,5,16030000,2553,146145,2106,14876938,20423,4882099,1,100.0,0,0,9.7,2024-08-01,2026-04-06,https://b.faloo.com/1433929.html
+玄幻奇幻,师从法海：破戒就变强,http://img.faloo.com/Novel/498x705/0/911/000911143.jpg,梦醒五更寒,//photo.faloo.com/default.jpg,1,3680000,2340,146167,2110,22863114,826787,3366910,268,53000.0,0,1,10,2022-08-30,2026-04-07,https://b.faloo.com/1215572.html
+玄幻奇幻,洪荒：悟性逆天，我为人道之主,http://img.faloo.com/Novel/498x705/1/1602/001602166.jpg,回家躺平,//photo.faloo.com/default.jpg,9,7910000,661,145886,2107,5442126,8079,1054898,0,100.0,0,0,9.8,2025-08-24,2026-04-04,https://b.faloo.com/1494532.html
+玄幻奇幻,洪荒：聊天群内竟是诸天万界的我,http://img.faloo.com/Novel/498x705/0/840/000840717.jpg,模拟器啊,//photo.faloo.com/default.jpg,5,38350000,1464,146967,2102,29124027,82124,12760200,31,5364.0,0,0,9.9,2022-04-11,2026-04-07,https://b.faloo.com/1144187.html
+玄幻奇幻,我的百万超神幻兽,http://img.faloo.com/Novel/498x705/0/618/000618307.jpg,狼不吃羊,//photo.faloo.com/default.jpg,5,16690000,1867,145177,2099,13770460,28039,8244610,5,6376.0,0,0,9.9,2021-02-25,2026-04-07,https://b.faloo.com/911019.html
+玄幻奇幻,洪荒巫族没脑子？惊世智慧，启动,http://img.faloo.com/Novel/498x705/1/1366/001366416.jpg,和你,//photo.faloo.com/default.jpg,3,11300000,711,145221,2098,14844026,5930,8521356,0,0.0,0,0,8.5,2024-07-12,2026-04-07,https://b.faloo.com/1429460.html
+同人小说,四合院：每日新情报，幸福生活,http://img.faloo.com/Novel/498x705/1/1625/001625733.jpg,大飞老师,//photo.faloo.com/default.jpg,3,2530000,63,161198,2777,1258760,17144,771799,8,0.0,2,0,9.4,2026-02-15,2026-04-07,https://b.faloo.com/1517913.html
+都市言情,我赵瑞龙，汉东太子，收仙剑四美,http://img.faloo.com/Novel/498x705/1/1546/001546003.jpg,夏大侠,//photo.faloo.com/default.jpg,4,3410000,2290,152281,2311,15970383,255277,2729035,28,5576.0,0,0,9.4,2024-10-22,2026-04-06,https://b.faloo.com/1448844.html
+军事历史,视频通千古，南天门计划震动万朝,http://img.faloo.com/Novel/498x705/1/1620/001620006.jpg,我吃铜锣烧,http://photo.faloo.com/160x120/0/902/902775.jpg,2,5150000,488,152521,2255,13017777,204287,3900717,13,700.0,0,1,9.6,2024-12-04,2026-04-06,https://b.faloo.com/1456340.html
+科幻网游,曝光崩坏社死外号，开局魅魔凯文,http://img.faloo.com/Novel/498x705/1/1623/001623503.jpg,人在奥特啊,http://photo.faloo.com/160x120/0/421/421500.jpg,5,11880000,2157,152277,2115,21307282,210767,4578666,230,208000.0,0,0,9.7,2023-05-11,2026-04-07,https://b.faloo.com/1315403.html`;
+
+    // 解析CSV得到原始作品列表
+    function parseCSVtoArray(csvText) {
+        const lines = csvText.trim().split(/\r?\n/);
+        const headers = lines[0].split(',');
+        const result = [];
+        for (let i = 1; i < lines.length; i++) {
+            let line = lines[i];
+            let values = [];
+            let inQuote = false;
+            let current = '';
+            for (let ch of line) {
+                if (ch === '"' && !inQuote) { inQuote = true; continue; }
+                if (ch === '"' && inQuote) { inQuote = false; continue; }
+                if (ch === ',' && !inQuote) { values.push(current); current = ''; continue; }
+                current += ch;
+            }
+            values.push(current);
+            if (values.length >= headers.length) {
+                let obj = {};
+                headers.forEach((h, idx) => { obj[h] = values[idx] || ''; });
+                // 转换数字
+                obj.allRead = parseFloat(obj.allRead) || 0;
+                obj.allFlower = parseFloat(obj.allFlower) || 0;
+                obj.authorWords = parseFloat(obj.authorWords) || 0;
+                result.push(obj);
+            }
+        }
+        return result;
+    }
+
+    const novels = parseCSVtoArray(csvData);
+    // 聚合作者数据: 作品数，总阅读量，总鲜花数
+    const authorMap = new Map(); // key: authorName
+    novels.forEach(novel => {
+        const author = novel.author;
+        if (!author) return;
+        if (!authorMap.has(author)) {
+            authorMap.set(author, { name: author, bookCount: 0, totalRead: 0, totalFlower: 0, works: [] });
+        }
+        const data = authorMap.get(author);
+        data.bookCount += 1;
+        data.totalRead += novel.allRead;
+        data.totalFlower += novel.allFlower;
+        data.works.push(novel.title);
+    });
+
+    let authorsArray = Array.from(authorMap.values());
+    // 按照总阅读量排序（降序）
+    authorsArray.sort((a,b) => b.totalRead - a.totalRead);
+    // 计算热力最大值 (用于颜色映射)
+    const maxRead = Math.max(...authorsArray.map(a => a.totalRead), 1);
+    const minRead = Math.min(...authorsArray.map(a => a.totalRead), 0);
+
+    // 根据阅读量返回热力颜色 (rgb 渐变: 冷青 -> 橙红)
+    function getHeatColor(totalRead) {
+        const ratio = Math.pow(totalRead / maxRead, 0.7); // 让对比更明显
+        // 色值从 (44, 130, 170) 到 (215, 70, 50)
+        const r = Math.floor(44 + (215 - 44) * ratio);
+        const g = Math.floor(130 - (130 - 70) * ratio);
+        const b = Math.floor(170 - (170 - 50) * ratio);
+        return `rgba(${r}, ${g}, ${b}, 0.85)`;
+    }
+
+    // 渲染热力图网格
+    function renderGrid(filterText = '') {
+        const gridContainer = document.getElementById('authorsGrid');
+        const filterLower = filterText.toLowerCase().trim();
+        let filtered = authorsArray;
+        if (filterLower) {
+            filtered = authorsArray.filter(author => author.name.toLowerCase().includes(filterLower));
+        }
+        if (filtered.length === 0) {
+            gridContainer.innerHTML = `<div class="no-result">✨ 未找到作者 "${filterText}" ，尝试重置搜索 ✨</div>`;
+            return;
+        }
+        let html = '';
+        filtered.forEach(author => {
+            const heatColor = getHeatColor(author.totalRead);
+            const readFormatted = (author.totalRead / 1e6).toFixed(1) + 'M';
+            const flowerFormatted = (author.totalFlower / 1e4).toFixed(0) + 'w';
+            // 悬浮数据绑定 data属性
+            html += `
+                <div class="author-card" data-author='${JSON.stringify({
+                    name: author.name,
+                    bookCount: author.bookCount,
+                    totalRead: author.totalRead,
+                    totalFlower: author.totalFlower,
+                    readFmt: readFormatted,
+                    flowerFmt: flowerFormatted
+                })}' style="background: linear-gradient(145deg, ${heatColor}, rgba(8,28,40,0.9)); border-bottom: 2px solid rgba(255,200,100,0.6);">
+                    <div class="author-name">📖 ${escapeHtml(author.name)}</div>
+                    <div class="author-stats">
+                        <span>📚 ${author.bookCount}部</span>
+                        <span>🔥 ${readFormatted}</span>
+                    </div>
+                    <div class="heat-badge">热度指数: ${Math.floor((author.totalRead / maxRead) * 100)}%</div>
+                </div>
+            `;
+        });
+        gridContainer.innerHTML = html;
+        attachTooltipEvents();
+    }
+
+    // 辅助防XSS
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    // 全局悬浮tooltip逻辑
+    let currentTooltipTimeout = null;
+    function attachTooltipEvents() {
+        const cards = document.querySelectorAll('.author-card');
+        const tooltipEl = document.getElementById('floatingTooltip');
+        cards.forEach(card => {
+            card.removeEventListener('mouseenter', handleMouseEnter);
+            card.removeEventListener('mousemove', handleMouseMove);
+            card.removeEventListener('mouseleave', handleMouseLeave);
+            card.addEventListener('mouseenter', handleMouseEnter);
+            card.addEventListener('mousemove', handleMouseMove);
+            card.addEventListener('mouseleave', handleMouseLeave);
+        });
+
+        function handleMouseEnter(e) {
+            const dataAttr = e.currentTarget.getAttribute('data-author');
+            if (!dataAttr) return;
+            const authorData = JSON.parse(dataAttr);
+            const bookListShort = authorData.works ? authorData.works.slice(0,2).map(t => t.length>20?t.slice(0,18)+'…':t).join(', ') : '';
+            const tooltipHtml = `
+                <strong>✍️ ${escapeHtml(authorData.name)}</strong><br>
+                📖 作品数量: ${authorData.bookCount} 部<br>
+                🔥 总阅读量: ${(authorData.totalRead / 1e6).toFixed(2)} 百万<br>
+                🌸 总鲜花数: ${(authorData.totalFlower / 1e4).toFixed(1)} 万<br>
+                🏆 代表作: ${bookListShort || '多部佳作'}
+            `;
+            tooltipEl.innerHTML = tooltipHtml;
+            tooltipEl.style.opacity = '1';
+        }
+        function handleMouseMove(e) {
+            const x = e.clientX + 15;
+            const y = e.clientY + 10;
+            tooltipEl.style.left = x + 'px';
+            tooltipEl.style.top = y + 'px';
+        }
+        function handleMouseLeave() {
+            tooltipEl.style.opacity = '0';
+        }
+    }
+
+    // 更新统计面板
+    function updateStats() {
+        const totalAuthors = authorsArray.length;
+        const totalWorks = authorsArray.reduce((sum, a) => sum + a.bookCount, 0);
+        const totalReadAll = authorsArray.reduce((sum, a) => sum + a.totalRead, 0);
+        const hottestAuthor = authorsArray.length ? authorsArray[0].name : '无';
+        document.getElementById('statsPanel').innerHTML = `
+            <div class="stat-card"><div class="stat-value">${totalAuthors}</div><div class="stat-label">🌟 热力作者数</div></div>
+            <div class="stat-card"><div class="stat-value">${totalWorks}</div><div class="stat-label">📚 作品总量</div></div>
+            <div class="stat-card"><div class="stat-value">${(totalReadAll / 1e8).toFixed(1)}亿</div><div class="stat-label">📈 作者阅读总和</div></div>
+            <div class="stat-card"><div class="stat-value">🔥 ${hottestAuthor.slice(0,12)}</div><div class="stat-label">当前热度榜首</div></div>
+        `;
+    }
+
+    // 搜索重置功能
+    const searchInput = document.getElementById('searchInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    function handleSearch() {
+        renderGrid(searchInput.value);
+    }
+    searchBtn.addEventListener('click', handleSearch);
+    resetBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        renderGrid('');
+    });
+    searchInput.addEventListener('keyup', (e) => {
+        if (e.key === 'Enter') handleSearch();
+    });
+
+    // 初始化
+    renderGrid('');
+    updateStats();
+</script>
+</body>
+</html>

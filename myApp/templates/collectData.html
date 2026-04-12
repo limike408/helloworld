@@ -1,0 +1,1111 @@
+{% load custom_filters %}<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的收藏 · 3D书架</title>
+    <!-- Fonts and icons -->
+    <link rel="apple-touch-icon" sizes="76x76" href="/static/assets/img/apple-icon.png">
+    <link rel="icon" type="image/png" href="/static/assets/img/favicon.png">
+    <!-- Nucleo Icons -->
+    <link href="/static/assets/css/nucleo-icons.css" rel="stylesheet" />
+    <!-- CSS Files -->
+    <link href="/static/assets/css/black-dashboard.css?v=1.0.0" rel="stylesheet" />
+    <!-- CSS Just for demo purpose -->
+    <link href="/static/assets/demo/demo.css" rel="stylesheet" />
+    <link href="/static/assets/css/lake-theme.css" rel="stylesheet" />
+    <!-- 背景图片 -->
+    <style>
+        /* ========== 核心样式 ========== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: linear-gradient(145deg, #0a0f1a 0%, #1a2332 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', 'Microsoft YaHei', serif;
+            padding: 30px 20px;
+            overflow-x: hidden;
+        }
+        .image-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: -2;
+            opacity: 1;
+        }
+        
+        /* 顶部导航栏 */
+        .top-navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1001;
+            background: rgba(30, 60, 120, 0.4);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: 15px 30px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(142, 230, 230, 0.2);
+        }
+        .back-to-lead-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 24px;
+            background: linear-gradient(135deg, rgba(99, 212, 212, 0.2), rgba(142, 230, 230, 0.1));
+            border: 1px solid rgba(99, 212, 212, 0.4);
+            border-radius: 25px;
+            color: #8EE6E6;
+            font-size: 14px;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            font-family: 'Microsoft YaHei', sans-serif;
+        }
+        .back-to-lead-btn:hover {
+            background: linear-gradient(135deg, rgba(99, 212, 212, 0.3), rgba(142, 230, 230, 0.2));
+            border-color: #63D4D4;
+            color: #63D4D4;
+            transform: translateX(-3px);
+        }
+        .page-title {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #fff;
+            font-family: 'Microsoft YaHei', sans-serif;
+            letter-spacing: 4px;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid #8EE6E6;
+            object-fit: cover;
+        }
+        .user-name {
+            color: #e0e7ff;
+            font-size: 14px;
+        }
+        
+        /* 主容器 */
+        .preview-container {
+            max-width: 1400px;
+            width: 100%;
+            margin: 80px auto 0;
+            position: relative;
+        }
+        h2 {
+            color: #e0e7ff;
+            text-align: center;
+            margin-bottom: 15px;
+            font-weight: 400;
+            letter-spacing: 5px;
+            text-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+        .subtitle {
+            color: #94a3b8;
+            text-align: center;
+            margin-bottom: 40px;
+            font-size: 0.95rem;
+        }
+        
+        /* 书籍网格 */
+        .book-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 40px 30px;
+            position: relative;
+            transition: all 0.5s ease;
+        }
+        .book-grid.has-flipped .book-card:not(.flipped-card) {
+            opacity: 0.3;
+            filter: blur(2px);
+            pointer-events: none;
+            transition: all 0.5s ease;
+        }
+        
+        /* 书籍卡片 */
+        .book-card {
+            width: 280px;
+            position: relative;
+            transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .book-card.flipped-card {
+            position: fixed !important;
+            top: 50% !important;
+            left: 50% !important;
+            transform: translate(-50%, -50%) scale(1.35) !important;
+            z-index: 1000;
+            width: 380px;
+            cursor: default;
+            transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            margin: 0 !important;
+            pointer-events: auto;
+        }
+        /* 展开的书本内部wrapper调整为正对观众，并向右下偏移 */
+        .book-card.flipped-card .book-wrapper {
+            transform: rotateY(0deg) rotateX(0deg) translate(180px, 50px) !important;
+        }
+        
+        /* 遮罩层 */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(8px);
+            z-index: 999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+        .overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        
+        /* 选择指示器 */
+        .book-card .select-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: rgba(142, 230, 230, 0.2);
+            border: 2px solid rgba(142, 230, 230, 0.5);
+            backdrop-filter: blur(5px);
+            z-index: 10;
+            opacity: 0;
+            transform: scale(0.8);
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+        .book-card:hover .select-indicator {
+            opacity: 1;
+            transform: scale(1);
+        }
+        .select-indicator::after {
+            content: '✓';
+            color: #8EE6E6;
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(142, 230, 230, 0.8);
+        }
+        .book-card.selected .select-indicator {
+            opacity: 1;
+            transform: scale(1);
+            background: rgba(99, 212, 212, 0.4);
+            border-color: #63D4D4;
+            box-shadow: 0 0 20px rgba(99, 212, 212, 0.5);
+        }
+        
+        /* 翻书容器 */
+        .book-flip-container {
+            perspective: 2500px;
+            perspective-origin: 50% 30%;
+            width: 100%;
+            padding-top: 140%;
+            position: relative;
+            z-index: 2;
+        }
+        .book-card.flipped-card .book-flip-container {
+            cursor: default;
+        }
+        .book-wrapper {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+            transform: rotateY(-20deg) rotateX(10deg);
+            box-shadow: -15px 25px 30px rgba(0, 0, 0, 0.5), -25px 35px 50px rgba(0, 0, 0, 0.3);
+            border-radius: 3px;
+        }
+        .book-card:hover .book-wrapper {
+            transform: rotateY(-10deg) rotateX(8deg) translateY(-8px);
+            box-shadow: -20px 30px 40px rgba(0, 0, 0, 0.6), -30px 45px 60px rgba(99, 212, 212, 0.2);
+        }
+        .book-card.flipped-card .book-wrapper {
+            transform: rotateY(-3deg) rotateX(5deg);
+        }
+        .book-flip-container.flipped .book-wrapper {
+            transform: rotateY(-3deg) rotateX(5deg);
+        }
+        
+        /* 书籍背面 */
+        .book-back-cover {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(145deg, #3a3a3a, #1a1a1a);
+            transform: translateZ(-35px);
+            border-radius: 4px 2px 2px 4px;
+            box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.8);
+            backface-visibility: hidden;
+        }
+        
+        /* 书脊 */
+        .book-spine {
+            position: absolute;
+            width: 60px;
+            height: 100%;
+            left: 0;
+            transform: rotateY(-90deg) translateX(-30px);
+            transform-origin: left;
+            background: linear-gradient(90deg, #555 0%, #3d3d3d 15%, #2a2a2a 50%, #1e1e1e 85%, #111 100%);
+            border-radius: 3px 0 0 3px;
+            box-shadow: inset -5px 0 15px rgba(0,0,0,0.6);
+            backface-visibility: hidden;
+        }
+        .book-spine::before {
+            content: '';
+            position: absolute;
+            top: 8%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 3px;
+            height: 84%;
+            background: linear-gradient(to bottom, transparent, rgba(200, 180, 140, 0.5) 10%, rgba(200, 180, 140, 0.5) 90%, transparent);
+        }
+        
+        /* 书页堆叠 */
+        .book-pages-stack {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            transform: translateZ(-18px);
+            transform-style: preserve-3d;
+        }
+        .page-stack-layer {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #ede5d5 0%, #e8dfce 50%, #dfd5c2 100%);
+            box-shadow: inset -1px 0 3px rgba(0,0,0,0.1);
+            border-radius: 2px;
+        }
+        
+        /* 书口 */
+        .book-fore-edge {
+            position: absolute;
+            width: 60px;
+            height: 100%;
+            right: 0;
+            transform: rotateY(90deg) translateX(30px);
+            transform-origin: right;
+            background: linear-gradient(90deg, #d4c9b5 0%, #e0d5c2 30%, #e8dfce 60%, #c9bea8 100%);
+            border-radius: 0 3px 3px 0;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.12);
+        }
+        .book-fore-edge::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(0deg, transparent, transparent 1px, rgba(0,0,0,0.04) 1px, rgba(0,0,0,0.04) 3px);
+        }
+        .book-edge-top {
+            position: absolute;
+            width: 100%;
+            height: 60px;
+            top: 0;
+            transform: rotateX(90deg) translateY(-30px);
+            transform-origin: top;
+            background: linear-gradient(180deg, #f0e8d8 0%, #e8dfce 30%, #d4c9b5 70%, #c9bea8 100%);
+            border-radius: 2px 2px 0 0;
+        }
+        .book-edge-bottom {
+            position: absolute;
+            width: 100%;
+            height: 60px;
+            bottom: 0;
+            transform: rotateX(-90deg) translateY(30px);
+            transform-origin: bottom;
+            background: linear-gradient(180deg, #c4b8a2 0%, #d0c4b0 30%, #dbd0bd 60%, #f0e8d8 100%);
+            border-radius: 0 0 2px 2px;
+        }
+        
+        /* 封面 */
+        .book-front-cover {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transform-origin: left center;
+            transition: transform 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            z-index: 100;
+            backface-visibility: hidden;
+        }
+        .book-flip-container.flipped .book-front-cover {
+            transform: rotateY(-175deg);
+        }
+        .cover-front {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            transform: translateZ(35px);
+            border-radius: 2px 4px 4px 2px;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1), 2px 0 15px rgba(0,0,0,0.3);
+            backface-visibility: hidden;
+        }
+        .cover-front::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(255,255,255,0.25) 0%, transparent 40%, transparent 70%, rgba(0,0,0,0.2) 100%);
+            border-radius: inherit;
+        }
+        
+        /* 封面背面 - 简介 */
+        .cover-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(145deg, #f5efe4 0%, #e8dfce 50%, #d4c9b5 100%);
+            transform: rotateY(180deg) translateZ(35px);
+            border-radius: 4px 2px 2px 4px;
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.1), -2px 0 15px rgba(0,0,0,0.2);
+            backface-visibility: hidden;
+            padding: 22px 18px;
+            overflow-y: auto;
+        }
+        .cover-back h3 {
+            color: #3a3a3a;
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #63D4D4;
+            display: inline-block;
+            font-weight: 500;
+        }
+        .cover-back .intro-text {
+            color: #4a4a4a;
+            font-size: 0.85rem;
+            line-height: 1.8;
+            text-indent: 2em;
+            text-align: justify;
+        }
+        .cover-back .intro-text::first-letter {
+            font-size: 2.5em;
+            float: left;
+            padding-right: 8px;
+            line-height: 1;
+            color: #63D4D4;
+            font-family: serif;
+        }
+        
+        /* 右侧页面 - 详情 */
+        .page-right {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            right: 0;
+            background: linear-gradient(145deg, #faf5eb 0%, #f0e8d8 100%);
+            transform: translateZ(33px);
+            border-radius: 0 2px 2px 0;
+            box-shadow: inset 3px 0 15px rgba(0,0,0,0.08), inset 0 0 30px rgba(0,0,0,0.05);
+            padding: 22px 18px;
+            overflow-y: auto;
+            backface-visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.3s ease 0.5s;
+        }
+        .book-flip-container.flipped .page-right {
+            opacity: 1;
+        }
+        .page-right h3 {
+            color: #3a3a3a;
+            font-size: 1.1rem;
+            margin-bottom: 18px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #8EE6E6;
+            display: block;
+            font-weight: 500;
+        }
+        
+        /* 信息卡片 */
+        .info-card {
+            width: 100%;
+            margin-bottom: 16px;
+            padding: 12px 14px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 10px;
+            border-left: 5px solid #63D4D4;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .info-card:hover {
+            transform: translateX(3px);
+            box-shadow: 0 4px 12px rgba(99, 212, 212, 0.15);
+        }
+        .info-card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .info-card-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #63D4D4, #8EE6E6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            color: white;
+            font-size: 16px;
+            box-shadow: 0 3px 8px rgba(99, 212, 212, 0.3);
+        }
+        .info-card-label {
+            font-size: 0.75rem;
+            color: #777;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .info-card-value {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #2a2a2a;
+            line-height: 1.4;
+        }
+        .info-card-sub {
+            font-size: 0.8rem;
+            color: #888;
+            margin-top: 4px;
+        }
+        
+        /* 评分显示 */
+        .rating-display {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .rating-number {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #2a2a2a;
+        }
+        .rating-stars {
+            color: #fbbf24;
+            font-size: 1.2rem;
+            letter-spacing: 3px;
+        }
+        .rating-text {
+            font-size: 0.75rem;
+            color: #888;
+            margin-left: auto;
+        }
+        
+        /* 统计行 */
+        .stats-row {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px dashed rgba(99, 212, 212, 0.3);
+        }
+        .stat-item {
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #63D4D4;
+        }
+        .stat-label {
+            font-size: 0.65rem;
+            color: #888;
+            text-transform: uppercase;
+            margin-top: 3px;
+        }
+        
+        /* 操作按钮 */
+        .action-btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin-top: 16px;
+            background: linear-gradient(135deg, #ff6b6b, #ee5a5a);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            text-decoration: none;
+        }
+        .action-btn:hover {
+            background: linear-gradient(135deg, #ff5252, #e04848);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 82, 82, 0.4);
+        }
+        
+        /* 翻页阴影 */
+        .flip-shadow {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+        .book-flip-container.flipped .flip-shadow::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.1) 20%, rgba(0,0,0,0.2) 40%, rgba(0,0,0,0.1) 60%, transparent 80%);
+            transform: translateZ(30px);
+            animation: shadowPulse 0.9s ease-out;
+        }
+        @keyframes shadowPulse {
+            0% { opacity: 0; }
+            40% { opacity: 1; }
+            100% { opacity: 0.2; }
+        }
+        
+        /* 关闭按钮 */
+        .close-book-btn {
+            position: absolute;
+            bottom: -55px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: rgba(99, 212, 212, 0.95);
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            z-index: 200;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .book-card.flipped-card .close-book-btn {
+            opacity: 1;
+            pointer-events: auto;
+            transition: opacity 0.3s ease 0.6s;
+        }
+        .close-book-btn:hover {
+            background: #63D4D4;
+            transform: translateX(-50%) scale(1.15);
+            box-shadow: 0 6px 25px rgba(99, 212, 212, 0.5);
+        }
+        
+        /* 书籍信息 */
+        .book-info {
+            margin-top: 20px;
+            text-align: center;
+            color: #ccd6f0;
+        }
+        .book-title {
+            font-size: 1.2rem;
+            font-weight: 500;
+            margin-bottom: 5px;
+            text-shadow: 0 2px 8px black;
+            letter-spacing: 1px;
+        }
+        .book-meta {
+            font-size: 0.8rem;
+            opacity: 0.85;
+            color: #a5b4d4;
+        }
+        
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 80px 20px;
+            color: #94a3b8;
+        }
+        .empty-state-icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+        .empty-state h3 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            color: #e0e7ff;
+        }
+        .empty-state p {
+            font-size: 1rem;
+            line-height: 1.6;
+        }
+        
+        /* 控制按钮 */
+        .demo-controls {
+            text-align: center;
+            margin: 50px 0 20px;
+        }
+        .btn {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(142, 230, 230, 0.3);
+            color: #e0e7ff;
+            padding: 12px 32px;
+            margin: 5px 10px;
+            border-radius: 50px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            font-weight: 500;
+        }
+        .btn:hover {
+            background: rgba(99, 212, 212, 0.25);
+            border-color: #8EE6E6;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+            color: #fff;
+        }
+        
+        /* 提示文字 */
+        .note {
+            color: #94a3b8;
+            text-align: center;
+            margin-top: 35px;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        .note strong {
+            color: #8EE6E6;
+        }
+        .highlight {
+            color: #fbbf24;
+        }
+        
+        /* 滚动条 */
+        .cover-back::-webkit-scrollbar,
+        .page-right::-webkit-scrollbar {
+            width: 3px;
+        }
+        .cover-back::-webkit-scrollbar-thumb,
+        .page-right::-webkit-scrollbar-thumb {
+            background: #63D4D4;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 背景图片 -->
+    <img class="image-background" src="/static/assets/img/bg_collectData.png" alt="">
+    
+    <!-- 遮罩层 -->
+    <div class="overlay" id="overlay"></div>
+    
+    <!-- 顶部导航 -->
+    <div class="top-navbar">
+        <a href="/myApp/lead/" class="back-to-lead-btn">
+            <span>◀</span>
+            <span>返回首页</span>
+        </a>
+        <h1 class="page-title">📚 我的收藏</h1>
+        <div class="user-info">
+            <span class="user-name">{{ userInfo.username }}</span>
+            <img src="/static/assets/img/anime3.png" alt="用户头像" class="user-avatar">
+        </div>
+    </div>
+    
+    <!-- 主容器 -->
+    <div class="preview-container">
+        <h2>📖 我的书架 · 3D预览</h2>
+        <div class="subtitle">
+            <span class="highlight">点击书本</span> · 展开详情 · 查看收藏信息
+        </div>
+
+        <div class="book-grid" id="bookGrid">
+            {% if collectList %}
+                <!-- 书籍将通过 JavaScript 动态生成 -->
+            {% else %}
+                <div class="empty-state">
+                    <div class="empty-state-icon">📚</div>
+                    <h3>暂无收藏</h3>
+                    <p>快去浏览小说，添加你喜欢的作品到收藏夹吧！</p>
+                    <a href="/myApp/tableData/" class="btn" style="margin-top: 20px; display: inline-block; text-decoration: none;">浏览小说</a>
+                </div>
+            {% endif %}
+        </div>
+
+        {% if collectList %}
+        <div class="demo-controls">
+            <button class="btn" onclick="closeAllBooks()">📚 合上所有书本</button>
+        </div>
+        <div class="note">
+            <strong>✨ 交互说明</strong><br>
+            点击书本 → 展开查看详情<br>
+            点击 ✕ 按钮、遮罩层或按 ESC 键关闭
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- 数据传递 -->
+    <script>
+        // 从 Django 模板获取数据
+        const booksData = {{ books_json|safe }};
+    </script>
+
+    <script>
+        const bookGrid = document.getElementById('bookGrid');
+        const overlay = document.getElementById('overlay');
+        let currentlyFlipped = null;
+
+        // 生成星级
+        function getStars(rating) {
+            const rate = parseFloat(rating) || 0;
+            const fullStars = Math.floor(rate / 2);
+            const hasHalf = rate % 2 >= 0.5;
+            let stars = '★'.repeat(fullStars);
+            if (hasHalf) stars += '½';
+            stars += '☆'.repeat(5 - fullStars - (hasHalf ? 1 : 0));
+            return stars;
+        }
+
+        // 格式化数字
+        function formatNumber(num) {
+            const n = parseInt(num) || 0;
+            if (n >= 10000) {
+                return (n / 10000).toFixed(1) + '万';
+            }
+            return n.toString();
+        }
+
+        // 创建底部缝隙
+        function createBottomGaps(count = 10) {
+            const fragment = document.createDocumentFragment();
+            for (let i = 0; i < count; i++) {
+                const gap = document.createElement('div');
+                gap.className = 'bottom-gap';
+                gap.style.top = (i * 6 + 3) + 'px';
+                gap.style.opacity = 0.4 + (i * 0.03);
+                fragment.appendChild(gap);
+            }
+            return fragment;
+        }
+
+        // 创建书页堆叠
+        function createPageStack(layers = 8) {
+            const fragment = document.createDocumentFragment();
+            for (let i = 0; i < layers; i++) {
+                const layer = document.createElement('div');
+                layer.className = 'page-stack-layer';
+                layer.style.transform = `translateZ(${-18 + i * 1.8}px)`;
+                const brightness = 92 - i * 2;
+                layer.style.background = `linear-gradient(90deg, 
+                    hsl(38, 18%, ${brightness}%) 0%, 
+                    hsl(36, 16%, ${brightness-3}%) 50%, 
+                    hsl(34, 14%, ${brightness-6}%) 100%)`;
+                fragment.appendChild(layer);
+            }
+            return fragment;
+        }
+
+        function createBookElement(book, index) {
+            const card = document.createElement('div');
+            card.className = 'book-card';
+            card.dataset.bookId = index;
+            card.dataset.novelId = book.detailLink ? extractNovelId(book.detailLink) : '';
+
+            // 选择指示器
+            const selectIndicator = document.createElement('div');
+            selectIndicator.className = 'select-indicator';
+
+            const container = document.createElement('div');
+            container.className = 'book-flip-container';
+
+            const bookWrapper = document.createElement('div');
+            bookWrapper.className = 'book-wrapper';
+
+            // 封底
+            const backCover = document.createElement('div');
+            backCover.className = 'book-back-cover';
+
+            // 书脊
+            const spine = document.createElement('div');
+            spine.className = 'book-spine';
+
+            // 书页堆叠
+            const pagesStack = document.createElement('div');
+            pagesStack.className = 'book-pages-stack';
+            pagesStack.appendChild(createPageStack(8));
+
+            // 右侧书口
+            const foreEdge = document.createElement('div');
+            foreEdge.className = 'book-fore-edge';
+
+            // 顶部书口
+            const edgeTop = document.createElement('div');
+            edgeTop.className = 'book-edge-top';
+
+            // 底部书口
+            const edgeBottom = document.createElement('div');
+            edgeBottom.className = 'book-edge-bottom';
+            const bottomGaps = document.createElement('div');
+            bottomGaps.appendChild(createBottomGaps(10));
+            edgeBottom.appendChild(bottomGaps);
+
+            // 获取小说ID
+            const novelId = extractNovelId(book.detailLink || '');
+
+            // 右侧页面 - 全宽信息卡片
+            const pageRight = document.createElement('div');
+            pageRight.className = 'page-right';
+            pageRight.innerHTML = `
+                <h3>📊 ${book.title || '未知小说'}</h3>
+                
+                <div class="info-card">
+                    <div class="info-card-header">
+                        <div class="info-card-icon">📖</div>
+                        <div class="info-card-label">小说类型</div>
+                    </div>
+                    <div class="info-card-value">${book.type || '未知'}</div>
+                    <div class="info-card-sub">作者：${book.author || '佚名'}</div>
+                </div>
+                
+                <div class="info-card">
+                    <div class="info-card-header">
+                        <div class="info-card-icon">⭐</div>
+                        <div class="info-card-label">读者评分</div>
+                    </div>
+                    <div class="rating-display">
+                        <span class="rating-number">${book.rate || '0'}</span>
+                        <span class="rating-stars">${getStars(book.rate)}</span>
+                    </div>
+                </div>
+                
+                <div class="info-card">
+                    <div class="info-card-header">
+                        <div class="info-card-icon">📊</div>
+                        <div class="info-card-label">数据统计</div>
+                    </div>
+                    <div class="stats-row">
+                        <div class="stat-item">
+                            <div class="stat-value">${formatNumber(book.allRead)}</div>
+                            <div class="stat-label">阅读量</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">${formatNumber(book.allFlower)}</div>
+                            <div class="stat-label">收藏</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">${formatNumber(book.monthRead)}</div>
+                            <div class="stat-label">月阅读</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="info-card">
+                    <div class="info-card-header">
+                        <div class="info-card-icon">📝</div>
+                        <div class="info-card-label">字数信息</div>
+                    </div>
+                    <div class="info-card-value">${formatNumber(book.wordNum)} 字</div>
+                    <div class="info-card-sub">更新时间：${book.updateTime || '未知'}</div>
+                </div>
+                
+                <a href="/myApp/delHistory/${novelId}/" class="action-btn" onclick="return confirm('确定要取消收藏这本书吗？')">
+                    ❌ 取消收藏
+                </a>
+            `;
+
+            // 可翻动的封皮
+            const frontCover = document.createElement('div');
+            frontCover.className = 'book-front-cover';
+
+            const coverFront = document.createElement('div');
+            coverFront.className = 'cover-front';
+            coverFront.style.backgroundImage = `url('${book.cover || '/static/assets/img/anime3.png'}')`;
+
+            // 封面背面 - 显示简介
+            const coverBack = document.createElement('div');
+            coverBack.className = 'cover-back';
+            coverBack.innerHTML = `
+                <h3>📝 内容简介</h3>
+                <div class="intro-text">${book.intro || '暂无简介'}</div>
+            `;
+
+            frontCover.appendChild(coverFront);
+            frontCover.appendChild(coverBack);
+
+            // 翻页阴影层
+            const flipShadow = document.createElement('div');
+            flipShadow.className = 'flip-shadow';
+
+            // 组装
+            bookWrapper.appendChild(backCover);
+            bookWrapper.appendChild(spine);
+            bookWrapper.appendChild(pagesStack);
+            bookWrapper.appendChild(foreEdge);
+            bookWrapper.appendChild(edgeTop);
+            bookWrapper.appendChild(edgeBottom);
+            bookWrapper.appendChild(pageRight);
+            bookWrapper.appendChild(frontCover);
+            bookWrapper.appendChild(flipShadow);
+
+            container.appendChild(bookWrapper);
+
+            // 关闭按钮
+            const closeBtn = document.createElement('button');
+            closeBtn.className = 'close-book-btn';
+            closeBtn.innerHTML = '✕';
+            closeBtn.onclick = (e) => {
+                e.stopPropagation();
+                closeBook(card, container);
+            };
+            
+            card.appendChild(container);
+            card.appendChild(closeBtn);
+            card.appendChild(selectIndicator);
+
+            // 书籍信息
+            const info = document.createElement('div');
+            info.className = 'book-info';
+            info.innerHTML = `
+                <div class="book-title">${book.title || '未知小说'}</div>
+                <div class="book-meta">${book.type || '未知'} · 评分 ${book.rate || '0'}</div>
+            `;
+            card.appendChild(info);
+
+            // 点击事件
+            card.addEventListener('click', (e) => {
+                if (e.target.closest('.close-book-btn') || e.target.closest('.action-btn')) return;
+                
+                if (card.classList.contains('flipped-card')) {
+                    closeBook(card, container);
+                } else {
+                    openBook(card, container);
+                }
+            });
+
+            // 悬停效果
+            card.addEventListener('mouseenter', () => {
+                if (!card.classList.contains('flipped-card')) {
+                    card.classList.add('selected');
+                }
+            });
+            card.addEventListener('mouseleave', () => {
+                card.classList.remove('selected');
+            });
+
+            return { card, container };
+        }
+
+        // 从URL提取小说ID
+        function extractNovelId(url) {
+            if (!url) return '';
+            const parts = url.split('/');
+            for (let part of parts) {
+                if (part.endsWith('.html')) {
+                    return part.replace('.html', '');
+                }
+                if (/^\d+$/.test(part)) {
+                    return part;
+                }
+            }
+            return '';
+        }
+
+        function openBook(card, container) {
+            if (currentlyFlipped) {
+                closeBook(currentlyFlipped.card, currentlyFlipped.container);
+            }
+
+            requestAnimationFrame(() => {
+                card.classList.add('flipped-card');
+                container.classList.add('flipped');
+                bookGrid.classList.add('has-flipped');
+                overlay.classList.add('active');
+            });
+
+            currentlyFlipped = { card, container };
+
+            overlay.onclick = () => {
+                closeBook(card, container);
+            };
+        }
+
+        function closeBook(card, container) {
+            card.classList.remove('flipped-card');
+            container.classList.remove('flipped');
+            bookGrid.classList.remove('has-flipped');
+            overlay.classList.remove('active');
+            overlay.onclick = null;
+
+            if (currentlyFlipped && currentlyFlipped.card === card) {
+                currentlyFlipped = null;
+            }
+        }
+
+        function closeAllBooks() {
+            document.querySelectorAll('.book-card.flipped-card').forEach(card => {
+                const container = card.querySelector('.book-flip-container');
+                closeBook(card, container);
+            });
+        }
+
+        // 渲染书籍
+        if (booksData && booksData.length > 0) {
+            booksData.forEach((book, idx) => {
+                const { card } = createBookElement(book, idx);
+                bookGrid.appendChild(card);
+            });
+        }
+
+        // ESC 键关闭
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && currentlyFlipped) {
+                closeBook(currentlyFlipped.card, currentlyFlipped.container);
+            }
+        });
+
+        console.log('✅ 3D翻书效果已加载，共 ' + (booksData ? booksData.length : 0) + ' 本收藏');
+    </script>
+</body>
+</html>

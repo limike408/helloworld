@@ -1,0 +1,1769 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>📖 小说智析 · 动态洞察 | 淡蓝仪表板</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/wordcloud2.js/1.0.2/wordcloud2.min.js"></script>
+    <script src="/static/js/wordcloud-module.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter','Segoe UI','PingFang SC','Microsoft YaHei',sans-serif; }
+        body { background: #eef5fc; padding: 30px 24px 50px; }
+        .dashboard { max-width: 1440px; margin: 0 auto; }
+
+        /* 头部 */
+        .hero { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; margin-bottom: 28px; border-bottom: 2px solid rgba(99,212,212,0.3); padding-bottom: 18px; }
+        .title-section h1 { font-size: 2rem; font-weight: 700; background: linear-gradient(135deg,#1f6e8c,#2c9ab3); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .title-section p { color: #5b8c9e; margin-top: 6px; }
+        .filter-area { background: white; border-radius: 48px; padding: 6px 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.02); border: 1px solid #cbe7f0; }
+        .type-select { border: 1px solid #bcd9e6; border-radius: 32px; padding: 8px 20px; background: #f9feff; font-weight: 500; color: #1e5f72; cursor: pointer; }
+
+        /* KPI卡片 */
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap: 22px; margin-bottom: 40px; }
+        .kpi-card { background: rgba(255,255,255,0.85); border-radius: 28px; padding: 18px; box-shadow: 0 8px 20px rgba(0,30,40,0.06); border: 1px solid rgba(99,212,212,0.25); transition: transform 0.2s; }
+        .kpi-card:hover { transform: translateY(-3px); border-color: #8EE6E6; }
+        .kpi-icon { font-size: 2rem; color: #2c9ab3; margin-bottom: 8px; }
+        .kpi-label { font-size: 0.75rem; text-transform: uppercase; color: #5f8d9c; font-weight: 600; }
+        .kpi-value { font-size: 2rem; font-weight: 800; color: #175d73; line-height: 1.2; }
+        .kpi-sub { font-size: 0.7rem; color: #7fa5b2; margin-top: 4px; }
+
+        /* 图表卡片 */
+        .chart-card { background: #ffffffdd; backdrop-filter: blur(2px); border-radius: 28px; padding: 18px 20px 20px; box-shadow: 0 8px 24px rgba(0,0,0,0.03); border: 1px solid #d6ecf2; height: 100%; transition: all 0.2s; }
+        .chart-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 16px; border-left: 4px solid #63D4D4; padding-left: 14px; }
+        .chart-header h3 { font-size: 1.25rem; font-weight: 700; color: #1f6f88; }
+        .chart-control { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+        .local-filter { background: #f0f9fd; border: 1px solid #c6e2ec; border-radius: 40px; padding: 4px 12px; font-size: 0.75rem; font-weight: 500; color: #1f6f88; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+        .local-filter:hover { background: #e2f2f7; border-color: #63D4D4; }
+        .local-filter.active { background: #2c9ab3; color: #fff; border-color: #2c9ab3; }
+        .chart-container { width: 100%; height: 340px; }
+        .small-chart { height: 320px; }
+        .grid-2cols { display: grid; grid-template-columns: repeat(2,1fr); gap: 28px; margin-bottom: 28px; }
+        .full-width { margin-bottom: 28px; }
+        .note { text-align: right; font-size: 0.7rem; color: #9bb7c4; margin-top: 6px; }
+        footer { text-align: center; margin-top: 50px; font-size: 0.75rem; color: #8fbbca; border-top: 1px solid #cde3ec; padding-top: 20px; }
+        @media (max-width: 880px) { .grid-2cols { grid-template-columns: 1fr; } }
+
+        /* ===== 词云区域 (word.html 样式) ===== */
+        #wordCloudSection { position: relative; }
+        
+        /* 词云主体画布 - 深蓝光谱样式 */
+        .wc-canvas-wrapper { 
+            position: relative; 
+            width: 100%; 
+            height: 520px; 
+            border-radius: 20px; 
+            overflow: hidden; 
+            background: linear-gradient(135deg, #e8f4fa 0%, #d4eaf3 100%);
+            border: 1px solid rgba(99, 212, 212, 0.4);
+            box-shadow: 0 25px 40px -12px rgba(0, 0, 0, 0.12);
+        }
+        #wcCanvas { 
+            display: block; 
+            width: 100%; 
+            height: 100%; 
+            cursor: crosshair;
+            border-radius: 16px;
+        }
+        
+        /* 词云统计信息行 */
+        .wc-stats-row {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 1rem;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .wc-stat-badge {
+            background: rgba(255, 255, 245, 0.7);
+            border-radius: 28px;
+            padding: 0.3rem 1.2rem;
+            font-size: 0.75rem;
+            color: #2c7a8c;
+            border: 1px solid #cae3ec;
+            backdrop-filter: blur(2px);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .wc-stat-badge i { font-size: 0.9rem; }
+
+        /* 词云悬停信息卡 */
+        .wc-tooltip { position: absolute; pointer-events: none; background: rgba(255,255,255,0.97); border: 1px solid #b0d8e8; border-radius: 14px; padding: 14px 18px; box-shadow: 0 8px 24px rgba(44,154,179,0.18); z-index: 100; display: none; min-width: 180px; backdrop-filter: blur(8px); }
+        .wc-tooltip-word { font-size: 20px; font-weight: 800; color: #1f6e8c; margin-bottom: 8px; }
+        .wc-tooltip-stat { display: flex; gap: 14px; margin: 4px 0; font-size: 13px; color: #3a839b; align-items: center; }
+        .wc-tooltip-stat strong { color: #2c9ab3; }
+        .wc-tooltip-trend { margin-top: 6px; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 20px; display: inline-block; }
+        .trend-rising { background: rgba(44,154,179,0.12); color: #1a7a8a; }
+        .trend-falling { background: rgba(232,168,124,0.12); color: #b86e35; }
+        .trend-stable { background: rgba(150,200,180,0.12); color: #3a839b; }
+        .trend-new { background: rgba(150,100,220,0.1); color: #7b4fc0; }
+
+        /* 词云筛选标签栏 */
+        .wc-filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+        .wc-filter-tag { background: #f0f9fd; border: 1px solid #c6e2ec; border-radius: 20px; padding: 4px 14px; font-size: 0.75rem; color: #3a839b; cursor: pointer; transition: all 0.2s; user-select: none; }
+        .wc-filter-tag:hover { background: #d8eef5; border-color: #63D4D4; }
+        .wc-filter-tag.active { background: #2c9ab3; color: #fff; border-color: #2c9ab3; }
+
+        /* 词云图例 */
+        .wc-legend { display: flex; justify-content: center; gap: 24px; margin-top: 10px; flex-wrap: wrap; }
+        .wc-legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; color: #5f8d9c; }
+        .wc-legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+        /* 词云详情面板 */
+        .wc-detail-panel { display: none; margin-top: 16px; padding: 20px; background: linear-gradient(135deg, #f0f9fd, #e8f6fb); border-radius: 16px; border: 1px solid #c6e2ec; }
+        .wc-detail-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .wc-detail-header h4 { color: #1f6e8c; font-size: 1.1rem; }
+        .wc-detail-close { background: none; border: none; color: #8fbbca; cursor: pointer; font-size: 18px; padding: 4px 8px; border-radius: 6px; transition: all 0.2s; }
+        .wc-detail-close:hover { background: rgba(44,154,179,0.1); color: #1f6e8c; }
+        .wc-detail-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(140px,1fr)); gap: 12px; }
+        .wc-detail-stat { background: white; border-radius: 12px; padding: 14px; text-align: center; border: 1px solid #d8eef5; }
+        .wc-detail-stat-val { font-size: 1.6rem; font-weight: 800; color: #2c9ab3; }
+        .wc-detail-stat-lbl { font-size: 0.72rem; color: #7fa5b2; margin-top: 4px; }
+        .wc-detail-prediction { margin-top: 14px; padding: 14px; border-radius: 12px; border-left: 4px solid #63D4D4; background: white; }
+        .wc-detail-prediction.rising { border-left-color: #2c9ab3; }
+        .wc-detail-prediction.falling { border-left-color: #e8a87c; }
+        .wc-detail-prediction h5 { font-size: 0.85rem; color: #1f6e8c; margin-bottom: 6px; }
+        .wc-detail-prediction p { font-size: 0.8rem; color: #3a839b; line-height: 1.7; }
+
+        /* 趋势概览栏 */
+        .trend-overview { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 14px; padding: 14px; background: white; border-radius: 12px; border: 1px solid #d8eef5; }
+        .trend-col { flex: 1; min-width: 140px; }
+        .trend-col-title { font-size: 0.72rem; color: #8fbbca; margin-bottom: 6px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .trend-word-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+        .trend-tag { padding: 3px 10px; border-radius: 14px; font-size: 0.72rem; font-weight: 600; }
+        .trend-tag.rising { background: rgba(44,154,179,0.12); color: #1a7a8a; }
+        .trend-tag.falling { background: rgba(232,168,124,0.12); color: #b86e35; }
+        .trend-tag.stable { background: rgba(150,200,180,0.12); color: #3a839b; }
+        .trend-tag.new { background: rgba(150,100,220,0.1); color: #7b4fc0; }
+
+        /* 评论区 */
+        .comment-section { max-width: 1440px; margin: 40px auto; background: white; border-radius: 16px; padding: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .comment-header h3 { color: #2c9ab3; font-size: 1.2rem; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 2px solid #e0f0f5; }
+        .comment-header h3 i { margin-right: 8px; }
+        .comment-input-area { display: flex; gap: 12px; margin-bottom: 24px; }
+        .comment-input-area textarea { flex: 1; padding: 12px 16px; border: 2px solid #e0f0f5; border-radius: 12px; font-size: 14px; resize: none; height: 80px; outline: none; transition: border-color 0.3s; }
+        .comment-input-area textarea:focus { border-color: #2c9ab3; }
+        .submit-btn { padding: 12px 24px; background: linear-gradient(135deg,#2c9ab3,#1f6e8c); color: white; border: none; border-radius: 12px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.3s; }
+        .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(44,154,179,0.4); }
+        .comment-item { display: flex; gap: 12px; padding: 16px 0; border-bottom: 1px solid #f0f5f7; }
+        .comment-item:last-child { border-bottom: none; }
+        .comment-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg,#2c9ab3,#1f6e8c); display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; flex-shrink: 0; }
+        .comment-content { flex: 1; }
+        .comment-user { font-weight: 600; color: #1f6e8c; margin-bottom: 4px; }
+        .comment-text { color: #444; line-height: 1.6; font-size: 14px; }
+        .comment-time { color: #8fbbca; font-size: 12px; margin-top: 6px; }
+        .no-comments { text-align: center; color: #8fbbca; padding: 40px; }
+        .no-comments i { font-size: 3rem; margin-bottom: 12px; opacity: 0.5; }
+
+        /* 动画 */
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        .chart-card { animation: fadeInUp 0.5s ease both; }
+        .chart-card:nth-child(1) { animation-delay: 0.05s; }
+        .chart-card:nth-child(2) { animation-delay: 0.1s; }
+        .chart-card:nth-child(3) { animation-delay: 0.15s; }
+        .chart-card:nth-child(4) { animation-delay: 0.2s; }
+
+        /* 热度指示条 */
+        .heat-bar { height: 4px; border-radius: 2px; background: #e0f0f5; overflow: hidden; margin-top: 6px; }
+        .heat-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, #63D4D4, #2c9ab3); transition: width 0.6s ease; }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <div class="hero">
+        <div class="title-section">
+            <h1><i class="fas fa-chart-line" style="color:#2c9ab3;"></i> 小说畅销洞察 · 动态智析</h1>
+            <p>多维度筛选 | 独立图表控件 | 淡蓝交互体验</p>
+        </div>
+        <div class="filter-area">
+            <label><i class="fas fa-globe"></i> 全局分类</label>
+            <select id="globalTypeFilter" class="type-select">
+                <option value="all">📚 全部分类</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- KPI卡片 -->
+    <div class="kpi-grid" id="kpiContainer"></div>
+
+    <!-- 第一行双栏 -->
+    <div class="grid-2cols">
+        <div class="chart-card">
+            <div class="chart-header">
+                <h3><i class="fas fa-trophy"></i> 畅销小说 TOP 10</h3>
+                <div class="chart-control">
+                    <span class="local-filter" id="sortByBtn">🏆 按阅读量排序 <i class="fas fa-chevron-down"></i></span>
+                </div>
+            </div>
+            <div id="barTopChart" class="chart-container"></div>
+        </div>
+        <!-- 类型分布饼图（全部分类时显示） / 月票连更分析（具体分类时显示） -->
+        <div class="chart-card" id="pieTypeCard">
+            <div class="chart-header">
+                <h3><i class="fas fa-chart-pie"></i> 类型分布</h3>
+                <div class="chart-control">
+                    <span class="local-filter" id="pieMetricBtn">📊 作品数占比 <i class="fas fa-chevron-down"></i></span>
+                </div>
+            </div>
+            <div id="pieTypeChart" class="chart-container small-chart"></div>
+        </div>
+        <!-- 分类专用：月票·连更天数分析（选择具体分类时显示） -->
+        <div class="chart-card" id="ticketDaysCard" style="display:none;">
+            <div class="chart-header">
+                <h3><i class="fas fa-ticket-alt"></i> <span id="ticketDaysTitle">月票·连更天数分析</span></h3>
+                <div class="chart-control">
+                    <span class="local-filter" id="ticketDaysBtn">🎫 月票TOP10 <i class="fas fa-chevron-down"></i></span>
+                </div>
+            </div>
+            <div id="ticketDaysChart" class="chart-container small-chart"></div>
+            <div class="note">* 基于当前筛选分类数据统计</div>
+        </div>
+    </div>
+
+    <!-- 第二行双栏 -->
+    <div class="grid-2cols">
+        <div class="chart-card">
+            <div class="chart-header">
+                <h3><i class="fas fa-star-half-alt"></i> 口碑·热度 气泡图</h3>
+                <div class="chart-control">
+                    <span class="local-filter" id="bubbleSizeBtn">🌸 气泡大小: 鲜花数 <i class="fas fa-chevron-down"></i></span>
+                </div>
+            </div>
+            <div id="scatterChart" class="chart-container"></div>
+        </div>
+        <!-- 各类型平均阅读量（全部分类时显示） -->
+        <div class="chart-card" id="avgReadBarCard">
+            <div class="chart-header">
+                <h3><i class="fas fa-layer-group"></i> 各类型平均阅读量</h3>
+                <div class="chart-control">
+                    <span class="local-filter" id="avgSortBtn">📈 降序排列 <i class="fas fa-chevron-down"></i></span>
+                </div>
+            </div>
+            <div id="avgReadBar" class="chart-container"></div>
+        </div>
+        <!-- 分类专用图表（选择了具体分类时显示） -->
+        <div class="chart-card" id="typeSpecificCard" style="display:none;">
+            <div class="chart-header">
+                <h3><i class="fas fa-chart-bar"></i> <span id="typeChartTitle">该类型阅读量分布</span></h3>
+                <div class="chart-control">
+                    <span class="local-filter" id="typeChartBtn">📖 阅读量区间 <i class="fas fa-chevron-down"></i></span>
+                </div>
+            </div>
+            <div id="typeSpecificChart" class="chart-container"></div>
+            <div class="note">* 基于当前筛选分类数据统计</div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 词云区域（word.html 深蓝光谱样式）         -->
+    <!-- ========================================== -->
+    <div class="full-width" id="wordCloudSection">
+        <div class="chart-card">
+            <div class="chart-header">
+                <h3>
+                    <i class="fas fa-cloud-moon"></i> 深蓝光谱 · 热词词云
+                    <span style="font-size:0.7rem;color:#8fbbca;margin-left:8px;">词条大小 ∝ 出现频次 | 蓝色跨度渐变</span>
+                </h3>
+                <div class="chart-control">
+                    <!-- 类型筛选 -->
+                    <select id="wcTypeFilter" class="type-select" style="padding:6px 12px;font-size:0.8rem;max-width:160px;">
+                        <option value="all">📚 全部类型</option>
+                    </select>
+                    <!-- 重绘词云 -->
+                    <span class="local-filter" id="wcRefreshBtn" title="重新渲染词云"><i class="fas fa-sync-alt"></i> 重绘</span>
+                    <!-- 切换数据集 -->
+                    <span class="local-filter" id="wcDatasetBtn"><i class="fas fa-palette"></i> 切换语料</span>
+                    <!-- 趋势预测 -->
+                    <span class="local-filter" id="wcTrendBtn">🔮 趋势</span>
+                </div>
+            </div>
+
+            <!-- 词云画布 -->
+            <div class="wc-canvas-wrapper" id="wcCanvasWrapper">
+                <canvas id="wcCanvas" width="1000" height="520" style="width:100%; height:auto; background:#ffffffaa; border-radius:16px;"></canvas>
+                <!-- 悬停提示卡 -->
+                <div class="wc-tooltip" id="wcTooltip">
+                    <div class="wc-tooltip-word" id="wcTipWord">重生</div>
+                    <div class="wc-tooltip-stat">📊 出现次数 <strong id="wcTipCount">0</strong> 次</div>
+                    <div class="wc-tooltip-stat">📖 相关小说 <strong id="wcTipNovels">0</strong> 部</div>
+                    <div class="wc-tooltip-stat">📚 主导类型 <strong id="wcTipType">—</strong></div>
+                    <div class="heat-bar"><div class="heat-fill" id="wcTipHeat" style="width:50%"></div></div>
+                    <div id="wcTipTrendBadge" class="wc-tooltip-trend trend-rising" style="display:none">🔥 急速上升</div>
+                </div>
+            </div>
+
+            <!-- 词云统计信息 -->
+            <div class="wc-stats-row" id="wcStatsInfo">
+                <div class="wc-stat-badge"><i class="fas fa-tag"></i> 词条总数：<span id="wcWordCount">0</span></div>
+                <div class="wc-stat-badge"><i class="fas fa-chart-line"></i> 最高频权重：<span id="wcMaxWeight">-</span></div>
+                <div class="wc-stat-badge"><i class="fas fa-crown"></i> 热度之巅：<span id="wcTopWord">-</span></div>
+            </div>
+
+            <!-- 热度筛选标签 -->
+            <div class="wc-filter-bar" id="wcFilterBar">
+                <span class="wc-filter-tag active" data-filter="all">全部热词</span>
+                <span class="wc-filter-tag" data-filter="rising">🔥 上升热词</span>
+                <span class="wc-filter-tag" data-filter="falling">📉 下降热词</span>
+                <span class="wc-filter-tag" data-filter="stable">➡️ 平稳热词</span>
+                <span class="wc-filter-tag" data-filter="new">⭐ 新兴词汇</span>
+            </div>
+
+            <!-- 趋势预测概览（点击🔮后显示） -->
+            <div class="trend-overview" id="trendOverview" style="display:none;">
+                <div class="trend-col">
+                    <div class="trend-col-title">🔥 急速上升</div>
+                    <div class="trend-word-tags" id="trendRisingTags"></div>
+                </div>
+                <div class="trend-col">
+                    <div class="trend-col-title">⭐ 新兴词汇</div>
+                    <div class="trend-word-tags" id="trendNewTags"></div>
+                </div>
+                <div class="trend-col">
+                    <div class="trend-col-title">➡️ 趋势平稳</div>
+                    <div class="trend-word-tags" id="trendStableTags"></div>
+                </div>
+                <div class="trend-col">
+                    <div class="trend-col-title">📉 热度下降</div>
+                    <div class="trend-word-tags" id="trendFallingTags"></div>
+                </div>
+            </div>
+
+            <!-- 词云图例 -->
+            <div class="wc-legend" id="wcLegend">
+                <div class="wc-legend-item"><div class="wc-legend-dot" style="background:#D9EAD3;"></div> 低热度</div>
+                <div class="wc-legend-item"><div class="wc-legend-dot" style="background:#A2C4C9;"></div> 中低热度</div>
+                <div class="wc-legend-item"><div class="wc-legend-dot" style="background:#6D8FAA;"></div> 中热度</div>
+                <div class="wc-legend-item"><div class="wc-legend-dot" style="background:#4D587A;"></div> 中高热度</div>
+                <div class="wc-legend-item"><div class="wc-legend-dot" style="background:#0B5394;"></div> 超高热度</div>
+            </div>
+
+            <div class="note" style="margin-top:12px;">* 基于小说标题与简介智能提取 · 纯蓝色系渐变 #D9EAD3 → #0B5394 · 数据来源于 novelData</div>
+        </div>
+    </div>
+
+    <!-- 趋势图 -->
+    <div class="full-width">
+        <div class="chart-card">
+            <div class="chart-header">
+                <h3><i class="fas fa-chart-line"></i> 平台阅读趋势 (近6个月)</h3>
+                <div class="chart-control">
+                    <span class="local-filter" id="trendMetricBtn">📈 总阅读趋势 <i class="fas fa-chevron-down"></i></span>
+                </div>
+            </div>
+            <div id="trendLine" class="chart-container" style="height: 340px;"></div>
+            <div class="note">* 基于当前筛选数据加权模拟，局部切换展示总阅读/平均阅读趋势</div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 新增：作者TOP5 + 小说TOP5 双图表区域       -->
+    <!-- ========================================== -->
+    <div class="grid-2cols" id="topSection" style="margin-bottom:28px;">
+        <div class="chart-card">
+            <div class="chart-header">
+                <h3><i class="fas fa-user-tie"></i> 作家榜 · TOP 5</h3>
+                <div class="chart-control">
+                    <span class="local-filter" id="authorMetricBtn">📖 累计阅读量 <i class="fas fa-chevron-down"></i></span>
+                </div>
+            </div>
+            <div id="authorTopChart" class="chart-container small-chart"></div>
+            <div class="note">* 按作者名下所有作品阅读量/鲜花数汇总排名</div>
+        </div>
+        <div class="chart-card">
+            <div class="chart-header">
+                <h3><i class="fas fa-book"></i> 小说榜 · TOP 5</h3>
+                <div class="chart-control">
+                    <span class="local-filter" id="novelMetricBtn">📖 累计阅读量 <i class="fas fa-chevron-down"></i></span>
+                </div>
+            </div>
+            <div id="novelTopChart" class="chart-container small-chart"></div>
+            <div class="note">* 单部作品阅读量/鲜花数独立排名</div>
+        </div>
+    </div>
+
+    <footer>数据基于飞卢小说真实聚合 · 每个图表均支持独立筛选，动态切换数据维度</footer>
+</div>
+
+<!-- 评论区 -->
+<div class="comment-section">
+    <div class="comment-header">
+        <h3><i class="fas fa-comments"></i> 用户评论</h3>
+    </div>
+    <div class="comment-input-area">
+        <textarea id="commentInput" placeholder="写下你的看法..."></textarea>
+        <button id="submitComment" class="submit-btn"><i class="fas fa-paper-plane"></i> 发表评论</button>
+    </div>
+    <div class="comment-list" id="commentList"></div>
+</div>
+
+<script>
+// ============================================================
+// 全局数据
+// ============================================================
+const rawNovels = {{ novels_json|safe }};
+const wordCloudRaw = {{ word_cloud_json|safe }};
+const trendRaw = {{ trend_json|safe }};
+const allNovelTypes = {{ novel_types|safe }};
+const typeChartData = {{ type_chart_json|safe }};
+
+// ============================================================
+// 辅助函数
+// ============================================================
+function formatRead(v) {
+    if (v >= 1e8) return (v/1e8).toFixed(1)+'亿';
+    if (v >= 1e4) return (v/1e4).toFixed(0)+'万';
+    return v.toLocaleString();
+}
+function formatFlower(v) {
+    if (v >= 1e4) return (v/1e4).toFixed(1)+'w';
+    return v.toLocaleString();
+}
+
+// ============================================================
+// 全局筛选状态
+// ============================================================
+let globalFilter = "all";
+let topSortMetric = "allRead";
+let pieMetric = "count";
+let bubbleSizeMetric = "allFlower";
+let avgSortOrder = "desc";
+let trendMetric = "totalRead";
+
+function getFilteredData() {
+    if (globalFilter === "all") return [...rawNovels];
+    return rawNovels.filter(n => n.type === globalFilter);
+}
+
+// ============================================================
+// 图表实例
+// ============================================================
+let barChart = null, pieChart = null, scatterChart = null;
+let avgBarChart = null, trendChart = null;
+let authorTopChart = null, novelTopChart = null;
+let typeSpecificChart = null;
+let ticketDaysChart = null;
+let typeChartMetric = 'readDist'; // 'readDist' | 'wordDist' | 'scoreDist' | 'topAuthors' | 'topNovels'
+let ticketDaysMetric = 'monthTicketTop'; // 'monthTicketTop' | 'authorDaysTop' | 'monthTicketRange' | 'authorDaysRange'
+
+// ============================================================
+// KPI 更新
+// ============================================================
+function updateKPI() {
+    const data = getFilteredData();
+    const totalBooks = data.length;
+    const totalRead = data.reduce((s,n)=>s+(n.allRead||0),0);
+    const avgRate = totalBooks > 0 ? (data.reduce((s,n)=>s+(n.rate||0),0)/totalBooks).toFixed(1) : '—';
+    const topBook = data.reduce((max,n)=>(n.allRead||0)>(max.allRead||0)?n:max, data[0])||{};
+    const authorMap = {};
+    data.forEach(n=>{ const a=n.author||'未知'; authorMap[a]=(authorMap[a]||0)+(n.allRead||0); });
+    let topAuthor = "—", maxRead=0;
+    for(let [a,val] of Object.entries(authorMap)) if(val>maxRead){ maxRead=val; topAuthor=a; }
+    const totalFlower = data.reduce((s,n)=>s+(n.allFlower||0),0);
+    document.getElementById("kpiContainer").innerHTML = `
+        <div class="kpi-card"><div class="kpi-icon"><i class="fas fa-book-open"></i></div><div class="kpi-label">当前小说数</div><div class="kpi-value">${totalBooks}</div><div class="kpi-sub">筛选范围内</div></div>
+        <div class="kpi-card"><div class="kpi-icon"><i class="fas fa-chart-simple"></i></div><div class="kpi-label">总阅读量</div><div class="kpi-value">${formatRead(totalRead)}</div><div class="kpi-sub">热度总和</div></div>
+        <div class="kpi-card"><div class="kpi-icon"><i class="fas fa-star"></i></div><div class="kpi-label">平均评分</div><div class="kpi-value">${avgRate}</div><div class="kpi-sub">口碑基准</div></div>
+        <div class="kpi-card"><div class="kpi-icon"><i class="fas fa-crown"></i></div><div class="kpi-label">畅销榜首</div><div class="kpi-value">${(topBook.title||'—').length>12?(topBook.title||'').slice(0,10)+'…':(topBook.title||'—')}</div><div class="kpi-sub">阅读量冠军</div></div>
+        <div class="kpi-card"><div class="kpi-icon"><i class="fas fa-feather-alt"></i></div><div class="kpi-label">热度作者</div><div class="kpi-value">${topAuthor.length>12?topAuthor.slice(0,10)+'…':topAuthor}</div><div class="kpi-sub">总阅读领先</div></div>
+        <div class="kpi-card"><div class="kpi-icon"><i class="fas fa-flower"></i></div><div class="kpi-label">总鲜花数</div><div class="kpi-value">${formatFlower(totalFlower)}</div><div class="kpi-sub">粉丝活跃度</div></div>
+    `;
+}
+
+// ============================================================
+// 畅销TOP10
+// ============================================================
+function renderTopBar() {
+    let data = [...getFilteredData()];
+    if (topSortMetric === "allRead") data.sort((a,b)=>(b.allRead||0)-(a.allRead||0));
+    else if (topSortMetric === "allFlower") data.sort((a,b)=>(b.allFlower||0)-(a.allFlower||0));
+    else data.sort((a,b)=>(b.rate||0)-(a.rate||0));
+    const top10 = data.slice(0,10);
+    const titles = top10.map(n=>(n.title||'').length>12?(n.title||'').slice(0,10)+'…':(n.title||''));
+    let values, valueLabel;
+    if (topSortMetric==="allRead"){ values=top10.map(n=>n.allRead||0); valueLabel='阅读量'; }
+    else if (topSortMetric==="allFlower"){ values=top10.map(n=>n.allFlower||0); valueLabel='鲜花数'; }
+    else { values=top10.map(n=>n.rate||0); valueLabel='评分'; }
+    const option = {
+        tooltip:{ trigger:'axis', axisPointer:{type:'shadow'}, formatter:p=>`${p[0].name}<br/>${valueLabel}: ${topSortMetric==='rate'?p[0].value.toFixed(1):formatRead(p[0].value)}` },
+        grid:{left:'12%',right:'5%',top:15,bottom:10,containLabel:true},
+        xAxis:{type:'value',name:valueLabel,nameTextStyle:{color:'#4c8ea3'},axisLabel:{formatter:v=>topSortMetric==='rate'?v.toFixed(1):formatRead(v),color:'#3b7f94'}},
+        yAxis:{type:'category',data:titles.reverse(),axisLabel:{fontWeight:500,color:'#2b6f84'}},
+        series:[{data:values.reverse(),type:'bar',barWidth:'55%',
+            itemStyle:{borderRadius:[0,8,8,0],color:new echarts.graphic.LinearGradient(0,0,1,0,[{offset:0,color:'#5bb8d0'},{offset:1,color:'#2c9ab3'}]),shadowBlur:8},
+            label:{show:true,position:'right',formatter:p=>topSortMetric==='rate'?p.value.toFixed(1):formatRead(p.value),color:'#1f6f88',fontWeight:'bold'}
+        }]
+    };
+    barChart.setOption(option, {notMerge:false,animation:true});
+}
+
+// ============================================================
+// 饼图
+// ============================================================
+function renderPie() {
+    let data = getFilteredData();
+    const typeMap = {};
+    if (pieMetric==="count") data.forEach(n=>{ const t=n.type||'未知'; typeMap[t]=(typeMap[t]||0)+1; });
+    else if (pieMetric==="totalRead") data.forEach(n=>{ const t=n.type||'未知'; typeMap[t]=(typeMap[t]||0)+(n.allRead||0); });
+    else data.forEach(n=>{ const t=n.type||'未知'; typeMap[t]=(typeMap[t]||0)+(n.allFlower||0); });
+    const pieData = Object.entries(typeMap).map(([name,val])=>({name,value:val}));
+    const metricName = pieMetric==='count'?'作品数':(pieMetric==='totalRead'?'总阅读量':'总鲜花数');
+    const colors = ['#63D4D4','#8EE6E6','#B0EBD4','#79c9db','#5db9ce','#48a9c2','#3299b3','#e8a87c','#a8d8c8'];
+    const option = {
+        tooltip:{trigger:'item',formatter:params=>`${params.name}<br/>${metricName}: ${pieMetric==='count'?params.value:formatRead(params.value)} (${params.percent}%)`},
+        legend:{orient:'vertical',left:'left',textStyle:{color:'#347e96'}},
+        series:[{type:'pie',radius:['45%','68%'],avoidLabelOverlap:false,
+            label:{show:true,formatter:'{b}',color:'#226f86',fontWeight:500},
+            emphasis:{scale:true},
+            itemStyle:{borderRadius:8,borderColor:'#fff',borderWidth:2,color:params=>colors[params.dataIndex%colors.length]},
+            data:pieData
+        }]
+    };
+    pieChart.setOption(option, {animation:true});
+}
+
+// ============================================================
+// 气泡图
+// ============================================================
+function renderScatter() {
+    const data = getFilteredData();
+    const sizeField = bubbleSizeMetric;
+    const sizeLabel = sizeField==='allFlower'?'鲜花数':(sizeField==='allRead'?'阅读量':'字数');
+    const scatterData = data.map(n=>({name:n.title||'',value:[n.allRead||0,n.rate||0,n[sizeField]||0]}));
+    const option = {
+        tooltip:{trigger:'item',formatter:p=>`<strong>${p.data.name}</strong><br/>📖 阅读: ${formatRead(p.data.value[0])}<br/>⭐ 评分: ${p.data.value[1]}<br/>🌸 ${sizeLabel}: ${formatRead(p.data.value[2])}`},
+        xAxis:{name:'总阅读量',nameLocation:'middle',nameGap:40,type:'log',logBase:10,axisLabel:{formatter:v=>formatRead(v),color:'#3a839b'}},
+        yAxis:{name:'读者评分',min:7.5,max:10.2,axisLabel:{color:'#3a839b'},splitLine:{lineStyle:{color:'#cae3ec'}}},
+        series:[{type:'scatter',data:scatterData,
+            symbolSize:function(val){const v=val[2];if(sizeField==='allRead')return Math.sqrt(v)/1200+12;if(sizeField==='allFlower')return Math.sqrt(v)/800+12;return Math.sqrt(v)/2000+10;},
+            itemStyle:{color:'#5dc0d6',borderColor:'#fff',borderWidth:1.5,shadowBlur:6,opacity:0.85},
+            emphasis:{scale:1.2,label:{show:true,formatter:'{b}',fontWeight:'bold'}}
+        }],
+        grid:{containLabel:true,top:30}
+    };
+    scatterChart.setOption(option, {animation:true});
+}
+
+// ============================================================
+// 类型平均阅读量
+// ============================================================
+function renderAvgReadBar() {
+    const data = getFilteredData();
+    const typeMap = {};
+    data.forEach(n=>{const t=n.type||'未知';if(!typeMap[t])typeMap[t]={sum:0,count:0};typeMap[t].sum+=n.allRead||0;typeMap[t].count++;});
+    let items=Object.entries(typeMap).map(([type,stat])=>({type,avg:Math.round(stat.sum/stat.count)}));
+    if(avgSortOrder==='desc') items.sort((a,b)=>b.avg-a.avg); else items.sort((a,b)=>a.avg-b.avg);
+    const option = {
+        tooltip:{trigger:'axis',axisPointer:{type:'shadow'},formatter:p=>`${p[0].axisValue}<br/>平均阅读: ${formatRead(p[0].value)}`},
+        grid:{left:'18%',right:'5%'},
+        xAxis:{type:'value',name:'平均阅读量',axisLabel:{formatter:v=>formatRead(v),color:'#3a839b'}},
+        yAxis:{type:'category',data:items.map(i=>i.type),axisLabel:{fontWeight:500,color:'#2b6f84'}},
+        series:[{data:items.map(i=>i.avg),type:'bar',barWidth:'55%',
+            itemStyle:{borderRadius:[0,8,8,0],color:new echarts.graphic.LinearGradient(0,0,1,0,[{offset:0,color:'#7fd1e3'},{offset:1,color:'#45b5ce'}])},
+            label:{show:true,position:'right',formatter:p=>formatRead(p.value),fontWeight:'bold',color:'#1c6f88'}
+        }]
+    };
+    avgBarChart.setOption(option, {animation:true});
+}
+
+// ============================================================
+// 趋势图
+// ============================================================
+// ============================================================
+// 作家榜 TOP5
+// ============================================================
+let authorTopMetric = 'allRead';  // 'allRead' | 'allFlower'
+
+function computeAuthorTop(data, metric) {
+    const authorMap = {};
+    data.forEach(n => {
+        const a = n.author || '未知作者';
+        if (!authorMap[a]) authorMap[a] = { read: 0, flower: 0, works: 0 };
+        authorMap[a].read += n.allRead || 0;
+        authorMap[a].flower += n.allFlower || 0;
+        authorMap[a].works += 1;
+    });
+    const sortKey = metric === 'allRead' ? 'read' : 'flower';
+    return Object.entries(authorMap)
+        .map(([author, stat]) => ({ author, ...stat }))
+        .sort((a, b) => (b[sortKey] || 0) - (a[sortKey] || 0))
+        .slice(0, 5);
+}
+
+function renderAuthorTop() {
+    const data = getFilteredData();
+    const top5 = computeAuthorTop(data, authorTopMetric);
+    const label = authorTopMetric === 'allRead' ? '累计阅读' : '累计鲜花';
+    const fmt = authorTopMetric === 'allRead' ? formatRead : formatFlower;
+    // 聚合后对象字段为 read/flower，非 allRead/allFlower
+    const fieldKey = authorTopMetric === 'allRead' ? 'read' : 'flower';
+
+    const option = {
+        tooltip: {
+            trigger: 'axis',
+            axisPointer: { type: 'shadow' },
+            formatter: params => {
+                const d = top5[params[0].dataIndex];
+                return `<strong>${d.author}</strong><br/>${label}: ${fmt(d[fieldKey])}<br/>作品数: ${d.works} 部`;
+            }
+        },
+        grid: { left: '3%', right: '5%', top: 15, bottom: 40, containLabel: true },
+        xAxis: {
+            type: 'category',
+            data: top5.map((d, i) => ['🥇','🥈','🥉','④','⑤'][i] + ' ' + d.author),
+            axisLabel: {
+                fontWeight: 'bold',
+                color: '#2b6f84',
+                fontSize: 10,
+                rotate: 15,
+                interval: 0,
+                overflow: 'truncate',
+                width: 90
+            },
+            axisTick: { show: false },
+            axisLine: { lineStyle: { color: '#cae3ec' } }
+        },
+        yAxis: {
+            type: 'value',
+            name: label,
+            nameTextStyle: { color: '#4c8ea3', fontSize: 11 },
+            axisLabel: { formatter: function(v) { return fmt(v); }, color: '#3a839b' },
+            splitLine: { lineStyle: { color: '#cae3ec' } }
+        },
+        series: [{
+            data: top5.map(d => d[fieldKey]),
+            type: 'bar',
+            barWidth: '50%',
+            itemStyle: {
+                borderRadius: [10, 10, 0, 0],
+                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                    { offset: 0, color: '#5bb8d0' },
+                    { offset: 1, color: '#2c9ab3' }
+                ]),
+                shadowBlur: 8,
+                shadowColor: 'rgba(44,154,179,0.3)'
+            },
+            label: {
+                show: true,
+                position: 'top',
+                formatter: p => fmt(p.value),
+                fontWeight: 'bold',
+                color: '#1f6f88',
+                fontSize: 11
+            },
+            emphasis: {
+                itemStyle: {
+                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                        { offset: 0, color: '#7fd1e3' },
+                        { offset: 1, color: '#45b5ce' }
+                    ])
+                }
+            }
+        }]
+    };
+    authorTopChart.setOption(option, { animation: true });
+}
+
+// ============================================================
+// 小说榜 TOP5
+// ============================================================
+let novelTopMetric = 'allRead';  // 'allRead' | 'allFlower'
+
+function renderNovelTop() {
+    let data = [...getFilteredData()];
+    data.sort((a, b) => (b[novelTopMetric] || 0) - (a[novelTopMetric] || 0));
+    const top5 = data.slice(0, 5);
+    const label = novelTopMetric === 'allRead' ? '累计阅读' : '累计鲜花';
+    const fmt = novelTopMetric === 'allRead' ? formatRead : formatFlower;
+
+    const option = {
+        tooltip: {
+            trigger: 'item',
+            formatter: params => {
+                const d = top5[params.dataIndex];
+                return `<strong>${d.title || '—'}</strong><br/>作者: ${d.author || '—'}<br/>${label}: ${fmt(d[novelTopMetric] || 0)}`;
+            }
+        },
+        grid: { left: '3%', right: '5%', top: 15, bottom: 40, containLabel: true },
+        xAxis: {
+            type: 'category',
+            data: top5.map(function(d, i) {
+                var t = d.title || '—';
+                var medal = ['🥇','🥈','🥉','④','⑤'][i] || '';
+                var label = t.length > 10 ? t.slice(0, 9) + '…' : t;
+                return medal + ' ' + label;
+            }),
+            axisLabel: {
+                fontWeight: 'bold',
+                color: '#2b6f84',
+                fontSize: 10,
+                rotate: 15,
+                interval: 0,
+                overflow: 'truncate',
+                width: 90
+            },
+            axisTick: { show: false },
+            axisLine: { lineStyle: { color: '#cae3ec' } }
+        },
+        yAxis: {
+            type: 'value',
+            name: label,
+            nameTextStyle: { color: '#4c8ea3', fontSize: 11 },
+            axisLabel: { formatter: function(v) { return fmt(v); }, color: '#3a839b' },
+            splitLine: { lineStyle: { color: '#cae3ec' } }
+        },
+        series: [{
+            data: top5.map(function(d) { return d[novelTopMetric] || 0; }),
+            type: 'bar',
+            barWidth: '50%',
+            itemStyle: {
+                borderRadius: [10, 10, 0, 0],
+                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                    { offset: 0, color: '#7fd1e3' },
+                    { offset: 1, color: '#48b5ce' }
+                ]),
+                shadowBlur: 8,
+                shadowColor: 'rgba(72,181,206,0.3)'
+            },
+            label: {
+                show: true,
+                position: 'top',
+                formatter: p => fmt(p.value),
+                fontWeight: 'bold',
+                color: '#1c6f88',
+                fontSize: 11
+            },
+            emphasis: {
+                itemStyle: {
+                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                        { offset: 0, color: '#a8e3f0' },
+                        { offset: 1, color: '#63D4D4' }
+                    ])
+                }
+            }
+        }]
+    };
+    novelTopChart.setOption(option, { animation: true });
+}
+
+function renderTrend() {
+    const data = getFilteredData();
+    const months=['2024-11','2024-12','2025-01','2025-02','2025-03','2025-04'];
+    if(trendMetric==='totalRead'){
+        const totalRead=data.reduce((s,n)=>s+(n.allRead||0),0);
+        const trendData=months.map((_,i)=>{const factor=0.55+0.09*i+Math.sin(i)*0.05;return Math.floor(totalRead*factor*(0.9+Math.random()*0.1));});
+        const option={
+            tooltip:{trigger:'axis',valueFormatter:v=>formatRead(v)},
+            xAxis:{type:'category',data:months,axisLabel:{color:'#3e869e'}},
+            yAxis:{type:'value',name:'预估总阅读量',axisLabel:{formatter:v=>formatRead(v),color:'#3e869e'},splitLine:{lineStyle:{color:'#e0eff5'}}},
+            series:[{data:trendData,type:'line',smooth:true,symbol:'circle',symbolSize:8,
+                lineStyle:{width:3,color:'#38a9c4',shadowBlur:12},
+                areaStyle:{opacity:0.2,color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'#6dc5dc'},{offset:1,color:'#c0ecf5'}])},
+                label:{show:true,formatter:p=>formatRead(p.value),position:'top',color:'#19758f'}
+            }]
+        };
+        trendChart.setOption(option,{animation:true});
+    } else {
+        const avgRead=data.length>0?data.reduce((s,n)=>s+(n.allRead||0),0)/data.length:0;
+        const trendData=months.map((_,i)=>{const factor=0.6+0.07*i+Math.cos(i)*0.04;return Math.floor(avgRead*factor*(0.92+Math.random()*0.12));});
+        const option={
+            tooltip:{trigger:'axis',valueFormatter:v=>formatRead(v)},
+            xAxis:{type:'category',data:months,axisLabel:{color:'#3e869e'}},
+            yAxis:{type:'value',name:'平均阅读量',axisLabel:{formatter:v=>formatRead(v),color:'#3e869e'},splitLine:{lineStyle:{color:'#e0eff5'}}},
+            series:[{data:trendData,type:'line',smooth:true,symbol:'diamond',symbolSize:8,
+                lineStyle:{width:3,color:'#48b5ce',shadowBlur:12},
+                areaStyle:{opacity:0.2,color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'#6dc5dc'},{offset:1,color:'#c0ecf5'}])},
+                label:{show:true,formatter:p=>formatRead(p.value),position:'top',color:'#19758f'}
+            }]
+        };
+        trendChart.setOption(option,{animation:true});
+    }
+}
+
+// ============================================================
+// 分类专用图表（选择具体分类后替换右侧图表）
+// ============================================================
+function showTypeCharts(filter) {
+    const avgCard = document.getElementById('avgReadBarCard');
+    const typeCard = document.getElementById('typeSpecificCard');
+    const chartTitle = document.getElementById('typeChartTitle');
+    const pieCard = document.getElementById('pieTypeCard');
+    const ticketCard = document.getElementById('ticketDaysCard');
+
+    if (filter === 'all') {
+        // 全部分类：显示饼图 + 各类型平均阅读量，隐藏分类专用图
+        if (avgCard) avgCard.style.display = 'block';
+        if (typeCard) typeCard.style.display = 'none';
+        if (pieCard) pieCard.style.display = 'block';
+        if (ticketCard) ticketCard.style.display = 'none';
+        ticketDaysMetric = 'monthTicketTop';
+        document.getElementById('ticketDaysBtn').innerHTML = '🎫 月票TOP10 <i class="fas fa-chevron-down"></i>';
+        renderAvgReadBar();
+        if (pieChart) pieChart.resize();
+        renderPie();
+    } else {
+        // 具体分类：隐藏饼图和各类型平均阅读量，显示分类专用图 + 月票连更分析
+        if (avgCard) avgCard.style.display = 'none';
+        if (typeCard) typeCard.style.display = 'block';
+        if (pieCard) pieCard.style.display = 'none';
+        if (ticketCard) ticketCard.style.display = 'block';
+        chartTitle.textContent = filter + ' · 阅读量区间分布';
+        typeChartMetric = 'readDist';
+        document.getElementById('typeChartBtn').innerHTML = '📖 阅读量区间 <i class="fas fa-chevron-down"></i>';
+        document.getElementById('ticketDaysTitle').textContent = filter + ' · 月票·连更天数分析';
+        ticketDaysMetric = 'monthTicketTop';
+        document.getElementById('ticketDaysBtn').innerHTML = '🎫 月票TOP10 <i class="fas fa-chevron-down"></i>';
+        renderTypeSpecificChart(filter);
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                if (ticketDaysChart) {
+                    ticketDaysChart.resize();
+                    renderTicketDaysChart(filter);
+                    setTimeout(() => ticketDaysChart && ticketDaysChart.resize(), 100);
+                }
+            });
+        });
+    }
+}
+
+function renderTypeSpecificChart(type) {
+    if (!typeSpecificChart) {
+        typeSpecificChart = echarts.init(document.getElementById('typeSpecificChart'));
+    }
+    const data = typeChartData[type] || {};
+    const metric = typeChartMetric;
+
+    let option;
+    if (metric === 'readDist') {
+        // 阅读量区间分布 - 柱状图
+        const items = data.readDist || [];
+        const labels = items.map(i => i[0]);
+        const values = items.map(i => i[1]);
+        option = {
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: p => `${p[0].name}<br/>小说数: ${p[0].value} 本` },
+            grid: { left: '3%', right: '5%', top: 15, bottom: 35, containLabel: true },
+            xAxis: { type: 'category', data: labels, axisLabel: { color: '#3a839b', rotate: 15 }, axisLine: { lineStyle: { color: '#cae3ec' } } },
+            yAxis: { type: 'value', name: '小说数量', axisLabel: { color: '#3a839b' }, splitLine: { lineStyle: { color: '#e0eff5' } } },
+            series: [{
+                data: values,
+                type: 'bar',
+                barWidth: '55%',
+                itemStyle: { borderRadius: [6, 6, 0, 0], color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#5bb8d0' }, { offset: 1, color: '#2c9ab3' }]) },
+                label: { show: true, position: 'top', formatter: '{c} 本', color: '#1f6f88', fontWeight: 'bold', fontSize: 11 },
+            }]
+        };
+    } else if (metric === 'wordDist') {
+        // 字数区间分布 - 柱状图
+        const items = data.wordDist || [];
+        const labels = items.map(i => i[0]);
+        const values = items.map(i => i[1]);
+        option = {
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: p => `${p[0].name}<br/>小说数: ${p[0].value} 本` },
+            grid: { left: '3%', right: '5%', top: 15, bottom: 35, containLabel: true },
+            xAxis: { type: 'category', data: labels, axisLabel: { color: '#3a839b', rotate: 15 }, axisLine: { lineStyle: { color: '#cae3ec' } } },
+            yAxis: { type: 'value', name: '小说数量', axisLabel: { color: '#3a839b' }, splitLine: { lineStyle: { color: '#e0eff5' } } },
+            series: [{
+                data: values,
+                type: 'bar',
+                barWidth: '55%',
+                itemStyle: { borderRadius: [6, 6, 0, 0], color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#7fd1e3' }, { offset: 1, color: '#48b5ce' }]) },
+                label: { show: true, position: 'top', formatter: '{c} 本', color: '#1c6f88', fontWeight: 'bold', fontSize: 11 },
+            }]
+        };
+    } else if (metric === 'scoreDist') {
+        // 评分区间分布 - 柱状图
+        const items = data.scoreDist || [];
+        const labels = items.map(i => i[0]);
+        const values = items.map(i => i[1]);
+        option = {
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: p => `${p[0].name}<br/>小说数: ${p[0].value} 本` },
+            grid: { left: '3%', right: '5%', top: 15, bottom: 35, containLabel: true },
+            xAxis: { type: 'category', data: labels, axisLabel: { color: '#3a839b' }, axisLine: { lineStyle: { color: '#cae3ec' } } },
+            yAxis: { type: 'value', name: '小说数量', axisLabel: { color: '#3a839b' }, splitLine: { lineStyle: { color: '#e0eff5' } } },
+            series: [{
+                data: values,
+                type: 'bar',
+                barWidth: '55%',
+                itemStyle: { borderRadius: [6, 6, 0, 0], color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#f7c59f' }, { offset: 1, color: '#e8a87c' }]) },
+                label: { show: true, position: 'top', formatter: '{c} 本', color: '#b86e35', fontWeight: 'bold', fontSize: 11 },
+            }]
+        };
+    } else if (metric === 'topAuthors') {
+        // 类型 TOP5 作者
+        const authors = data.topAuthors || [];
+        const names = authors.map((a, i) => ['🥇', '🥈', '🥉', '④', '⑤'][i] + ' ' + (a.author || '—'));
+        const reads = authors.map(a => a.read);
+        option = {
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: params => { const d = authors[params[0].dataIndex]; return `<strong>${d.author}</strong><br/>累计阅读: ${formatRead(d.read)}<br/>累计鲜花: ${formatFlower(d.flower)}<br/>作品数: ${d.works} 部`; } },
+            grid: { left: '3%', right: '5%', top: 15, bottom: 50, containLabel: true },
+            xAxis: { type: 'category', data: names, axisLabel: { fontWeight: 'bold', color: '#2b6f84', fontSize: 10, rotate: 15, interval: 0, overflow: 'truncate', width: 90 }, axisTick: { show: false }, axisLine: { lineStyle: { color: '#cae3ec' } } },
+            yAxis: { type: 'value', name: '累计阅读', axisLabel: { formatter: v => formatRead(v), color: '#3a839b' }, splitLine: { lineStyle: { color: '#e0eff5' } } },
+            series: [{ data: reads, type: 'bar', barWidth: '50%', itemStyle: { borderRadius: [8, 8, 0, 0], color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#5bb8d0' }, { offset: 1, color: '#2c9ab3' }]) }, label: { show: true, position: 'top', formatter: p => formatRead(p.value), fontWeight: 'bold', color: '#1f6f88', fontSize: 11 } }]
+        };
+    } else if (metric === 'topNovels') {
+        // 类型 TOP5 小说
+        const novels = data.topNovels || [];
+        const titles = novels.map((n, i) => ['🥇', '🥈', '🥉', '④', '⑤'][i] + ' ' + ((n.title || '—').length > 8 ? (n.title || '—').slice(0, 7) + '…' : (n.title || '—')));
+        const reads = novels.map(n => n.read);
+        option = {
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: params => { const d = novels[params[0].dataIndex]; return `<strong>${d.title}</strong><br/>作者: ${d.author}<br/>阅读: ${formatRead(d.read)}<br/>评分: ${d.rate}`; } },
+            grid: { left: '3%', right: '5%', top: 15, bottom: 50, containLabel: true },
+            xAxis: { type: 'category', data: titles, axisLabel: { fontWeight: 'bold', color: '#2b6f84', fontSize: 10, rotate: 15, interval: 0, overflow: 'truncate', width: 90 }, axisTick: { show: false }, axisLine: { lineStyle: { color: '#cae3ec' } } },
+            yAxis: { type: 'value', name: '累计阅读', axisLabel: { formatter: v => formatRead(v), color: '#3a839b' }, splitLine: { lineStyle: { color: '#e0eff5' } } },
+            series: [{ data: reads, type: 'bar', barWidth: '50%', itemStyle: { borderRadius: [8, 8, 0, 0], color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#7fd1e3' }, { offset: 1, color: '#48b5ce' }]) }, label: { show: true, position: 'top', formatter: p => formatRead(p.value), fontWeight: 'bold', color: '#1c6f88', fontSize: 11 } }]
+        };
+    }
+
+    if (option) {
+        typeSpecificChart.setOption(option, { animation: true });
+    }
+}
+
+// ============================================================
+// 月票·连更天数分析（分类筛选后显示）
+// ============================================================
+function renderTicketDaysChart(type) {
+    if (!ticketDaysChart) {
+        ticketDaysChart = echarts.init(document.getElementById("ticketDaysChart"));
+    }
+
+    const data = typeChartData[type] || {};
+
+    let option;
+
+    if (ticketDaysMetric === 'monthTicketTop') {
+        // 月票TOP10 — 横向柱状图
+        const items = data.monthTicketTop || [];
+        if (items.length === 0) {
+            ticketDaysChart.clear();
+            ticketDaysChart.setOption({ title: { text: '暂无数据', left: 'center', top: 'center', textStyle: { color: '#8fbbca', fontSize: 14 } } });
+            return;
+        }
+        const titles = items.map((n, i) => ['🥇','🥈','🥉','④','⑤','⑥','⑦','⑧','⑨','⑩'][i] + ' ' + ((n.title||'').length > 8 ? (n.title||'').slice(0,7)+'…' : (n.title||'')));
+        const tickets = items.map(n => n.monthTicket || 0);
+        const tooltipFormatter = params => {
+            const d = items[params[0].dataIndex];
+            return `<strong>${d.title}</strong><br/>月票: <b>${d.monthTicket.toLocaleString()}</b> 张<br/>月阅读: ${formatRead(d.monthRead||0)}<br/>月鲜花: ${formatFlower(d.monthFlower||0)}`;
+        };
+        option = {
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: tooltipFormatter },
+            grid: { left: '3%', right: '8%', top: 15, bottom: 40, containLabel: true },
+            xAxis: { type: 'value', name: '月票数', nameTextStyle: { color: '#4c8ea3', fontSize: 11 }, axisLabel: { formatter: v => v.toLocaleString(), color: '#3a839b' }, splitLine: { lineStyle: { color: '#cae3ec' } } },
+            yAxis: { type: 'category', data: titles.reverse(), axisLabel: { fontWeight: 'bold', color: '#2b6f84', fontSize: 10, overflow: 'truncate', width: 130 } },
+            series: [{
+                data: tickets.reverse(),
+                type: 'bar',
+                barWidth: '55%',
+                itemStyle: {
+                    borderRadius: [0, 8, 8, 0],
+                    color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                        { offset: 0, color: '#38a9c4' },
+                        { offset: 1, color: '#5dc0d6' }
+                    ])
+                },
+                label: { show: true, position: 'right', formatter: p => p.value.toLocaleString(), color: '#1f6f88', fontWeight: 'bold', fontSize: 11 }
+            }]
+        };
+
+    } else if (ticketDaysMetric === 'authorDaysTop') {
+        // 连更天数TOP10 — 横向柱状图
+        const items = data.authorDaysTop || [];
+        if (items.length === 0) {
+            ticketDaysChart.clear();
+            ticketDaysChart.setOption({ title: { text: '暂无数据', left: 'center', top: 'center', textStyle: { color: '#8fbbca', fontSize: 14 } } });
+            return;
+        }
+        const titles = items.map((n, i) => ['🥇','🥈','🥉','④','⑤','⑥','⑦','⑧','⑨','⑩'][i] + ' ' + ((n.title||'').length > 8 ? (n.title||'').slice(0,7)+'…' : (n.title||'')));
+        const days = items.map(n => n.authorDays || 0);
+        const tooltipFormatter = params => {
+            const d = items[params[0].dataIndex];
+            return `<strong>${d.title}</strong><br/>作者: ${d.author||'—'}<br/>连更天数: <b>${d.authorDays.toLocaleString()}</b> 天<br/>总字数: ${((d.wordNum||0)/1e4).toFixed(0)}万 字`;
+        };
+        option = {
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: tooltipFormatter },
+            grid: { left: '3%', right: '8%', top: 15, bottom: 40, containLabel: true },
+            xAxis: { type: 'value', name: '连更天数', nameTextStyle: { color: '#4c8ea3', fontSize: 11 }, axisLabel: { formatter: v => v >= 365 ? (v/365).toFixed(1)+'年' : v+'天', color: '#3a839b' }, splitLine: { lineStyle: { color: '#cae3ec' } } },
+            yAxis: { type: 'category', data: titles.reverse(), axisLabel: { fontWeight: 'bold', color: '#2b6f84', fontSize: 10, overflow: 'truncate', width: 130 } },
+            series: [{
+                data: days.reverse(),
+                type: 'bar',
+                barWidth: '55%',
+                itemStyle: {
+                    borderRadius: [0, 8, 8, 0],
+                    color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                        { offset: 0, color: '#e8a87c' },
+                        { offset: 1, color: '#f7c59f' }
+                    ])
+                },
+                label: { show: true, position: 'right', formatter: p => p.value >= 365 ? (p.value/365).toFixed(1)+'年' : p.value+'天', color: '#b86e35', fontWeight: 'bold', fontSize: 11 }
+            }]
+        };
+
+    } else if (ticketDaysMetric === 'monthTicketRange') {
+        // 月票区间分布 — 柱状图
+        const items = data.monthTicketRange || [];
+        if (items.length === 0) {
+            ticketDaysChart.clear();
+            ticketDaysChart.setOption({ title: { text: '暂无数据', left: 'center', top: 'center', textStyle: { color: '#8fbbca', fontSize: 14 } } });
+            return;
+        }
+        const labels = items.map(i => i[0]);
+        const values = items.map(i => i[1]);
+        option = {
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: p => `${p[0].name}<br/>小说数: ${p[0].value} 本` },
+            grid: { left: '3%', right: '5%', top: 15, bottom: 35, containLabel: true },
+            xAxis: { type: 'category', data: labels, axisLabel: { color: '#3a839b', rotate: 15 }, axisLine: { lineStyle: { color: '#cae3ec' } } },
+            yAxis: { type: 'value', name: '小说数量', axisLabel: { color: '#3a839b' }, splitLine: { lineStyle: { color: '#e0eff5' } } },
+            series: [{
+                data: values,
+                type: 'bar',
+                barWidth: '55%',
+                itemStyle: { borderRadius: [6, 6, 0, 0], color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#38a9c4' }, { offset: 1, color: '#5dc0d6' }]) },
+                label: { show: true, position: 'top', formatter: '{c} 本', color: '#1f6f88', fontWeight: 'bold', fontSize: 11 }
+            }]
+        };
+
+    } else if (ticketDaysMetric === 'authorDaysRange') {
+        // 连更天数区间分布 — 柱状图
+        const items = data.authorDaysRange || [];
+        if (items.length === 0) {
+            ticketDaysChart.clear();
+            ticketDaysChart.setOption({ title: { text: '暂无数据', left: 'center', top: 'center', textStyle: { color: '#8fbbca', fontSize: 14 } } });
+            return;
+        }
+        const labels = items.map(i => i[0]);
+        const values = items.map(i => i[1]);
+        option = {
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: p => `${p[0].name}<br/>小说数: ${p[0].value} 本` },
+            grid: { left: '3%', right: '5%', top: 15, bottom: 35, containLabel: true },
+            xAxis: { type: 'category', data: labels, axisLabel: { color: '#3a839b', rotate: 15 }, axisLine: { lineStyle: { color: '#cae3ec' } } },
+            yAxis: { type: 'value', name: '小说数量', axisLabel: { color: '#3a839b' }, splitLine: { lineStyle: { color: '#e0eff5' } } },
+            series: [{
+                data: values,
+                type: 'bar',
+                barWidth: '55%',
+                itemStyle: { borderRadius: [6, 6, 0, 0], color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#e8a87c' }, { offset: 1, color: '#f7c59f' }]) },
+                label: { show: true, position: 'top', formatter: '{c} 本', color: '#b86e35', fontWeight: 'bold', fontSize: 11 }
+            }]
+        };
+    }
+
+    if (option) {
+        ticketDaysChart.setOption(option, { animation: true });
+    }
+}
+
+function refreshAll() {
+    updateKPI(); renderTopBar(); renderPie(); renderScatter(); renderAuthorTop(); renderNovelTop(); renderTrend();
+    showTypeCharts(globalFilter);
+}
+
+// ============================================================
+// 控件初始化
+// ============================================================
+function initControls() {
+    // 全局分类下拉
+    const globalSelect = document.getElementById('globalTypeFilter');
+    const typesSet = [...new Set(rawNovels.map(n=>n.type||'未知'))];
+    globalSelect.innerHTML = '<option value="all">📚 全部分类</option>';
+    typesSet.forEach(t=>{ globalSelect.innerHTML+=`<option value="${t}">${t}</option>`; });
+    globalSelect.addEventListener('change',e=>{ globalFilter=e.target.value; refreshAll(); });
+
+    // 畅销排序
+    document.getElementById('sortByBtn').addEventListener('click',()=>{
+        if(topSortMetric==='allRead') topSortMetric='allFlower';
+        else if(topSortMetric==='allFlower') topSortMetric='rate';
+        else topSortMetric='allRead';
+        const text=topSortMetric==='allRead'?'🏆 按阅读量排序':(topSortMetric==='allFlower'?'🌸 按鲜花量排序':'⭐ 按评分排序');
+        document.getElementById('sortByBtn').innerHTML=`${text} <i class="fas fa-chevron-down"></i>`;
+        renderTopBar();
+    });
+
+    // 饼图指标
+    document.getElementById('pieMetricBtn').addEventListener('click',()=>{
+        if(pieMetric==='count') pieMetric='totalRead';
+        else if(pieMetric==='totalRead') pieMetric='totalFlower';
+        else pieMetric='count';
+        const text=pieMetric==='count'?'📊 作品数占比':(pieMetric==='totalRead'?'📖 总阅读占比':'🌸 总鲜花占比');
+        document.getElementById('pieMetricBtn').innerHTML=`${text} <i class="fas fa-chevron-down"></i>`;
+        renderPie();
+    });
+
+    // 气泡大小
+    document.getElementById('bubbleSizeBtn').addEventListener('click',()=>{
+        if(bubbleSizeMetric==='allFlower') bubbleSizeMetric='allRead';
+        else if(bubbleSizeMetric==='allRead') bubbleSizeMetric='wordNum';
+        else bubbleSizeMetric='allFlower';
+        const label=bubbleSizeMetric==='allFlower'?'🌸 鲜花数':(bubbleSizeMetric==='allRead'?'📖 阅读量':'📄 字数');
+        document.getElementById('bubbleSizeBtn').innerHTML=`气泡大小: ${label} <i class="fas fa-chevron-down"></i>`;
+        renderScatter();
+    });
+
+    // 平均阅读排序
+    document.getElementById('avgSortBtn').addEventListener('click',()=>{
+        avgSortOrder=avgSortOrder==='desc'?'asc':'desc';
+        document.getElementById('avgSortBtn').innerHTML=avgSortOrder==='desc'?'📈 降序排列 <i class="fas fa-chevron-down"></i>':'📉 升序排列 <i class="fas fa-chevron-down"></i>';
+        renderAvgReadBar();
+    });
+
+    // 作家榜指标切换
+    document.getElementById('authorMetricBtn').addEventListener('click', () => {
+        authorTopMetric = authorTopMetric === 'allRead' ? 'allFlower' : 'allRead';
+        const text = authorTopMetric === 'allRead' ? '📖 累计阅读量' : '🌸 累计鲜花数';
+        document.getElementById('authorMetricBtn').innerHTML = `${text} <i class="fas fa-chevron-down"></i>`;
+        renderAuthorTop();
+    });
+
+    // 小说榜指标切换
+    document.getElementById('novelMetricBtn').addEventListener('click', () => {
+        novelTopMetric = novelTopMetric === 'allRead' ? 'allFlower' : 'allRead';
+        const text = novelTopMetric === 'allRead' ? '📖 累计阅读量' : '🌸 累计鲜花数';
+        document.getElementById('novelMetricBtn').innerHTML = `${text} <i class="fas fa-chevron-down"></i>`;
+        renderNovelTop();
+    });
+
+    // 趋势图切换
+    document.getElementById('trendMetricBtn').addEventListener('click',()=>{
+        trendMetric=trendMetric==='totalRead'?'avgRead':'totalRead';
+        document.getElementById('trendMetricBtn').innerHTML=trendMetric==='totalRead'?'📈 总阅读趋势 <i class="fas fa-chevron-down"></i>':'📊 平均阅读趋势 <i class="fas fa-chevron-down"></i>';
+        renderTrend();
+    });
+
+    // 月票·连更分析切换
+    document.getElementById('ticketDaysBtn').addEventListener('click', () => {
+        const cycle = ['monthTicketTop', 'authorDaysTop', 'monthTicketRange', 'authorDaysRange'];
+        const labels = ['🎫 月票TOP10', '📅 连更天数TOP', '📊 月票区间分布', '📊 连更天数区间'];
+        const idx = cycle.indexOf(ticketDaysMetric);
+        ticketDaysMetric = cycle[(idx + 1) % cycle.length];
+        document.getElementById('ticketDaysBtn').innerHTML = labels[(idx + 1) % cycle.length] + ' <i class="fas fa-chevron-down"></i>';
+        renderTicketDaysChart(globalFilter);
+    });
+}
+
+function initCharts() {
+    barChart = echarts.init(document.getElementById("barTopChart"));
+    pieChart = echarts.init(document.getElementById("pieTypeChart"));
+    scatterChart = echarts.init(document.getElementById("scatterChart"));
+    avgBarChart = echarts.init(document.getElementById("avgReadBar"));
+    trendChart = echarts.init(document.getElementById("trendLine"));
+    authorTopChart = echarts.init(document.getElementById("authorTopChart"));
+    novelTopChart = echarts.init(document.getElementById("novelTopChart"));
+    ticketDaysChart = echarts.init(document.getElementById("ticketDaysChart"));
+}
+
+// ============================================================
+// ============================================================
+// 词云核心模块 (使用 wordcloud2.js)
+// ============================================================
+
+const wcCanvas = document.getElementById('wcCanvas');
+const wcTooltip = document.getElementById('wcTooltip');
+
+// 词云状态
+let wcWords = [];           // 当前显示的词列表
+let wcFilteredWords = [];   // 筛选后的词列表
+let wcFilterMode = 'all';   // 'all' | 'rising' | 'falling' | 'stable' | 'new'
+let wcShowTrend = false;
+let wcSortMode = 'count';   // 'count' | 'alpha'
+let wcSelectedType = 'all'; // 当前类型筛选
+let wcCurrentDataset = 'novelData'; // 'novelData' | 'fantasy' | 'urban' | 'fanfiction' | 'mixed'
+let wcResizeTimer = null;
+
+// 用户指定的蓝色跨度色板 (从浅到深)
+const wcBluePalette = [
+    "#D9EAD3", "#A2C4C9", "#93B2B1", "#82A5AC", "#6D8FAA",
+    "#55719B", "#4D587A", "#6FA8DC", "#3D85C6", "#0B5394"
+];
+
+// 趋势颜色映射
+const wcTrendColors = {
+    rising: ['#1a7a8a', '#2c9ab3', '#38a9c4'],
+    new: ['#7b4fc0', '#9b6fd0', '#b08fd0'],
+    stable: ['#3a839b', '#5a9aaa', '#7ab5c0'],
+    falling: ['#b86e35', '#c89060', '#d8b090'],
+};
+
+// 语料数据集
+const wcDatasets = {
+    fantasy: [
+        ["玄幻", 94], ["系统", 88], ["无敌", 82], ["穿越", 78], ["觉醒", 74],
+        ["神级", 72], ["开局", 68], ["天赋", 64], ["sss", 60], ["洪荒", 58],
+        ["诸天", 56], ["仙帝", 54], ["重生", 52], ["万界", 50], ["至尊", 48],
+        ["武魂", 46], ["飞卢", 45], ["主宰", 44], ["异火", 42], ["逆天", 40],
+        ["狂暴", 38], ["氪金", 36], ["秒杀", 35], ["一剑", 34], ["破天", 32],
+        ["道祖", 30], ["法则", 29], ["鸿蒙", 28], ["斩神", 27], ["封天", 26]
+    ],
+    urban: [
+        ["神豪", 96], ["总裁", 90], ["系统", 84], ["都市", 78], ["签到", 74],
+        ["抽奖", 70], ["无敌", 66], ["重生", 62], ["赘婿", 58], ["医神", 54],
+        ["豪婿", 52], ["首富", 50], ["战神", 48], ["龙王", 46], ["奶爸", 44],
+        ["校花", 42], ["兵王", 40], ["直播", 38], ["打脸", 37], ["豪门", 35],
+        ["娱乐圈", 34], ["文娱", 33], ["黑科技", 32], ["满级", 31], ["归来", 30],
+        ["神豪文", 28], ["商战", 27], ["拆迁", 26], ["神瞳", 25], ["鉴宝", 24]
+    ],
+    fanfiction: [
+        ["综漫", 92], ["同人", 88], ["火影", 84], ["海贼", 80], ["精灵", 74],
+        ["二次元", 70], ["神群", 68], ["卡牌", 64], ["召唤", 60], ["无限", 58],
+        ["穿越", 56], ["动漫", 54], ["系统", 52], ["养成", 50], ["女武神", 48],
+        ["英灵", 46], ["圣杯", 44], ["崩坏", 42], ["星穹", 40], ["原神", 39],
+        ["仙舟", 38], ["柯南", 36], ["死神", 35], ["妖尾", 34], ["齐木", 32],
+        ["一拳", 31], ["JOJO", 30], ["FGO", 29], ["转生", 28], ["史莱姆", 27]
+    ],
+    mixed: [
+        ["小说", 100], ["阅读", 96], ["爽文", 92], ["脑洞", 88], ["日更", 84],
+        ["天榜", 80], ["大神", 76], ["爆款", 72], ["追读", 68], ["催更", 64],
+        ["上架", 60], ["推荐", 58], ["收藏", 56], ["鲜花", 54], ["月票", 52],
+        ["打赏", 50], ["评论区", 48], ["书单", 46], ["奇幻", 44], ["科幻", 42],
+        ["武侠", 40], ["历史", 38], ["悬疑", 36], ["轻小说", 35], ["甜宠", 33],
+        ["穿越", 32], ["系统流", 31], ["无敌流", 30], ["迪化流", 28], ["稳健", 27]
+    ]
+};
+
+// 初始化词云类型筛选下拉
+function initWCTypeFilter() {
+    const select = document.getElementById('wcTypeFilter');
+    if (!select || !allNovelTypes || allNovelTypes.length === 0) return;
+    select.innerHTML = '<option value="all">📚 全部类型</option>';
+    allNovelTypes.forEach(t => {
+        if (t) select.innerHTML += `<option value="${t}">${t}</option>`;
+    });
+    select.addEventListener('change', (e) => {
+        wcSelectedType = e.target.value;
+        loadWordCloudData();
+    });
+}
+
+// 加载词云数据（从后端或前端已有数据）
+function loadWordCloudData() {
+    let data = wordCloudRaw;
+
+    // 按类型筛选（合并dominantType信息）
+    if (wcSelectedType !== 'all') {
+        data = data.filter(d => d.dominantType === wcSelectedType);
+        // 如果筛选后词太少，自动用全局
+        if (data.length < 10) {
+            data = wordCloudRaw;
+            wcSelectedType = 'all';
+            document.getElementById('wcTypeFilter').value = 'all';
+        }
+    }
+
+    // 合并趋势信息
+    const trendMap = {};
+    if (trendRaw && trendRaw.length > 0) {
+        trendRaw.forEach(t => { trendMap[t.word] = t; });
+    }
+
+    // 为每个词补充趋势
+    let merged = data.map(w => {
+        const t = trendMap[w.word] || {};
+        return {
+            word: w.word,
+            count: w.count || 0,
+            novelCount: w.novelCount || 0,
+            dominantType: w.dominantType || '未知',
+            trend: t.trend || 'stable',
+            growthRate: t.growthRate || 0,
+            label: t.label || '➡️ 平稳',
+        };
+    });
+
+    // 应用热度筛选
+    applyWCFilter(merged);
+}
+
+// 应用热度筛选
+function applyWCFilter(data) {
+    if (wcFilterMode === 'all') {
+        wcFilteredWords = [...data];
+    } else {
+        wcFilteredWords = data.filter(w => w.trend === wcFilterMode);
+        if (wcFilteredWords.length < 5) wcFilteredWords = [...data]; // 数据太少时回退
+    }
+
+    // 应用排序
+    if (wcSortMode === 'alpha') {
+        wcFilteredWords.sort((a, b) => a.word.localeCompare(b.word, 'zh-CN'));
+    } else {
+        wcFilteredWords.sort((a, b) => b.count - a.count);
+    }
+
+    layoutWordCloud();
+}
+
+// 计算词云布局
+function layoutWordCloud() {
+    const W = wcCanvas.width;
+    const H = wcCanvas.height;
+    const cx = W / 2;
+    const cy = H / 2;
+
+    const maxCount = wcFilteredWords.length > 0 ? Math.max(...wcFilteredWords.map(w => w.count)) : 1;
+    const minCount = wcFilteredWords.length > 0 ? Math.min(...wcFilteredWords.map(w => w.count)) : 1;
+
+    const fontMin = 14, fontMax = 56;
+
+    // 词颜色梯度
+    const colorPalette = [
+        '#1f6e8c', '#2c9ab3', '#3eb8cc', '#48b5ce',
+        '#63D4D4', '#8EE6E6', '#a8d8d8', '#b0dbd4'
+    ];
+
+    const trendColors = {
+        rising: ['#1a7a8a', '#2c9ab3', '#38a9c4'],
+        new: ['#7b4fc0', '#9b6fd0', '#b08fd0'],
+        stable: ['#3a839b', '#5a9aaa', '#7ab5c0'],
+        falling: ['#b86e35', '#c89060', '#d8b090'],
+    };
+
+    wcFilteredWords.forEach((w, i) => {
+        const ratio = maxCount === minCount ? 0.5 : (w.count - minCount) / (maxCount - minCount);
+        const fontSize = fontMin + ratio * (fontMax - fontMin);
+
+        // 测量文字宽度
+        wcCtx.font = `bold ${fontSize}px "Microsoft YaHei", sans-serif`;
+        const metrics = wcCtx.measureText(w.word);
+        const tw = metrics.width;
+        const th = fontSize * 1.2;
+
+        // 计算位置
+        let x, y;
+        if (wcViewMode === 'spiral') {
+            // 螺旋布局参数（使用预设角度，无动画）
+            const baseAngle = i * 0.75 + 0.3;
+            const radius = 10 + i * 2.8 + Math.sin(i * 0.5) * 8;
+            x = cx + radius * Math.cos(baseAngle) - tw / 2;
+            y = cy + radius * Math.sin(baseAngle) * 0.6 - th / 2;
+        } else {
+            // 矩形网格布局
+            const cols = Math.ceil(Math.sqrt(wcFilteredWords.length * 1.4));
+            const col = i % cols;
+            const row = Math.floor(i / cols);
+            const cellW = W / cols;
+            const cellH = Math.min(80, H / Math.ceil(wcFilteredWords.length / cols));
+            x = col * cellW + cellW / 2 - tw / 2 + (Math.random() - 0.5) * 20;
+            y = row * cellH + cellH / 2 + (Math.random() - 0.5) * 10;
+        }
+
+        // 边界约束
+        x = Math.max(10, Math.min(W - tw - 10, x));
+        y = Math.max(th, Math.min(H - 10, y));
+
+        // 颜色选择
+        let color;
+        if (wcShowTrend && w.trend !== 'stable') {
+            const tc = trendColors[w.trend] || trendColors.stable;
+            color = tc[Math.floor(ratio * tc.length)];
+        } else {
+            color = colorPalette[Math.floor(ratio * (colorPalette.length - 0.01))];
+        }
+
+        // 透明度（低频词更透明）
+        const alpha = 0.55 + ratio * 0.45;
+
+        w.x = x;
+        w.y = y;
+        w.tw = tw;
+        w.th = th;
+        w.fontSize = fontSize;
+        w.color = color;
+        w.alpha = alpha;
+        w.ratio = ratio;
+    });
+
+    renderWordCloud();
+}
+
+// 绘制词云
+function renderWordCloud() {
+    const W = wcCanvas.width;
+    const H = wcCanvas.height;
+
+    // 清除画布
+    wcCtx.clearRect(0, 0, W, H);
+
+    // 绘制背景光晕
+    const gradient = wcCtx.createRadialGradient(W/2, H/2, 0, W/2, H/2, Math.min(W, H) * 0.6);
+    gradient.addColorStop(0, 'rgba(99, 212, 212, 0.04)');
+    gradient.addColorStop(1, 'rgba(240, 249, 253, 0)');
+    wcCtx.fillStyle = gradient;
+    wcCtx.fillRect(0, 0, W, H);
+
+    // 绘制词
+    wcFilteredWords.forEach(w => {
+        wcCtx.save();
+        wcCtx.globalAlpha = w.alpha;
+        wcCtx.font = `bold ${w.fontSize}px "Microsoft YaHei", sans-serif`;
+        wcCtx.fillStyle = w.color;
+        wcCtx.shadowColor = w.color;
+        wcCtx.shadowBlur = 8;
+        wcCtx.fillText(w.word, w.x, w.y + w.fontSize * 0.85);
+        wcCtx.restore();
+    });
+}
+
+// 螺旋动画
+function startWCAnimation() {
+    if (wcAnimationId) cancelAnimationFrame(wcAnimationId);
+    wcIsAnimating = true;
+    const W = wcCanvas.width, H = wcCanvas.height;
+    const cx = W / 2, cy = H / 2;
+
+    const maxCount = Math.max(...wcFilteredWords.map(w => w.count), 1);
+    const minCount = Math.min(...wcFilteredWords.map(w => w.count), 1);
+
+    const colorPalette = ['#1f6e8c','#2c9ab3','#3eb8cc','#48b5ce','#63D4D4','#8EE6E6','#a8d8d8','#b0dbd4'];
+    const trendColors = {
+        rising: ['#1a7a8a','#2c9ab3','#38a9c4'],
+        new: ['#7b4fc0','#9b6fd0'],
+        stable: ['#3a839b','#5a9aaa'],
+        falling: ['#b86e35','#c89060'],
+    };
+
+    let angle = 0;
+
+    function animate() {
+        if (!wcIsAnimating) return;
+        wcCtx.clearRect(0, 0, W, H);
+
+        // 背景
+        const gradient = wcCtx.createRadialGradient(cx, cy, 0, cx, cy, Math.min(W, H)*0.6);
+        gradient.addColorStop(0,'rgba(99,212,212,0.04)');
+        gradient.addColorStop(1,'rgba(240,249,253,0)');
+        wcCtx.fillStyle = gradient;
+        wcCtx.fillRect(0, 0, W, H);
+
+        angle += 0.003;
+
+        wcFilteredWords.forEach((w, i) => {
+            const ratio = maxCount === minCount ? 0.5 : (w.count - minCount) / (maxCount - minCount);
+            const baseAngle = i * 0.75 + 0.3 + angle * (1 + i * 0.02);
+            const radius = 10 + i * 2.8 + Math.sin(i * 0.5) * 8 + Math.sin(angle * 2 + i) * 3;
+
+            let x = cx + radius * Math.cos(baseAngle) - w.tw / 2;
+            let y = cy + radius * Math.sin(baseAngle) * 0.6 - w.th / 2;
+            x = Math.max(10, Math.min(W - w.tw - 10, x));
+            y = Math.max(w.fontSize, Math.min(H - 10, y));
+
+            let color;
+            if (wcShowTrend && w.trend !== 'stable') {
+                const tc = trendColors[w.trend] || trendColors.stable;
+                color = tc[Math.floor(ratio * (tc.length - 0.01))];
+            } else {
+                color = colorPalette[Math.floor(ratio * (colorPalette.length - 0.01))];
+            }
+
+            wcCtx.save();
+            wcCtx.globalAlpha = w.alpha * (0.9 + 0.1 * Math.sin(angle * 3 + i));
+            wcCtx.font = `bold ${w.fontSize}px "Microsoft YaHei", sans-serif`;
+            wcCtx.fillStyle = color;
+            wcCtx.shadowColor = color;
+            wcCtx.shadowBlur = 10 + Math.sin(angle * 2 + i) * 4;
+            wcCtx.fillText(w.word, x, y + w.fontSize * 0.85);
+            wcCtx.restore();
+        });
+
+        wcAnimationId = requestAnimationFrame(animate);
+    }
+    animate();
+}
+
+function stopWCAnimation() {
+    wcIsAnimating = false;
+    if (wcAnimationId) { cancelAnimationFrame(wcAnimationId); wcAnimationId = null; }
+    renderWordCloud();
+}
+
+// 鼠标悬停检测
+function getWordAtPoint(x, y) {
+    for (let i = wcFilteredWords.length - 1; i >= 0; i--) {
+        const w = wcFilteredWords[i];
+        if (x >= w.x && x <= w.x + w.tw && y >= w.y && y <= w.y + w.th) {
+            return w;
+        }
+    }
+    return null;
+}
+
+// 显示词详情
+function showWordDetail(w) {
+    const panel = document.getElementById('wcDetailPanel');
+    const grid = document.getElementById('wcDetailGrid');
+    const pred = document.getElementById('wcDetailPrediction');
+
+    // 计算热度百分比
+    const maxCount = Math.max(...wcFilteredWords.map(wv => wv.count), 1);
+    const heatPct = Math.round((w.count / maxCount) * 100);
+
+    grid.innerHTML = `
+        <div class="wc-detail-stat"><div class="wc-detail-stat-val">${w.count}</div><div class="wc-detail-stat-lbl">出现次数</div></div>
+        <div class="wc-detail-stat"><div class="wc-detail-stat-val">${w.novelCount}</div><div class="wc-detail-stat-lbl">涉及小说</div></div>
+        <div class="wc-detail-stat"><div class="wc-detail-stat-val" style="font-size:1.1rem;">${w.dominantType}</div><div class="wc-detail-stat-lbl">主导类型</div></div>
+        <div class="wc-detail-stat"><div class="wc-detail-stat-val">${heatPct}%</div><div class="wc-detail-stat-lbl">热度指数</div></div>
+    `;
+
+    const trendClass = w.trend || 'stable';
+    const predTexts = {
+        rising: { cls: 'rising', icon: '🔥', title: '🔮 热度预测：急速上升', text: `该热词"${w.word}"近期热度增长显著（+${w.growthRate}%), 预计在未来1-2个月内持续走热，平台将出现大量同题作品，建议关注。` },
+        falling: { cls: 'falling', icon: '⚠️', title: '⚠️ 热度预测：持续下降', text: `热词"${w.word}"热度呈下降趋势（${w.growthRate}%), 读者兴趣正在转移，市场已趋饱和，新作品进入窗口期收窄。` },
+        stable: { cls: 'rising', icon: '➡️', title: '➡️ 热度预测：平稳运行', text: `"${w.word}"热度稳定在中等水平，近期不会出现大幅波动，是成熟的题材类型，适合稳定产出的作者。` },
+        new: { cls: 'rising', icon: '⭐', title: '⭐ 热度预测：新兴词汇', text: `"${w.word}"为近期新兴热词，无历史包袱，增长潜力巨大（+${w.growthRate}%），建议第一时间布局相关题材！` },
+    };
+    const pt = predTexts[w.trend] || predTexts.stable;
+    pred.className = `wc-detail-prediction ${pt.cls}`;
+    pred.innerHTML = `<h5>${pt.title}</h5><p>${pt.text}</p>`;
+
+    document.getElementById('wcDetailTitle').innerHTML = `<i class="fas fa-search"></i> "${w.word}" 详情`;
+    panel.style.display = 'block';
+}
+
+// 趋势预测概览
+function updateTrendOverview() {
+    const rising = document.getElementById('trendRisingTags');
+    const newTags = document.getElementById('trendNewTags');
+    const stable = document.getElementById('trendStableTags');
+    const falling = document.getElementById('trendFallingTags');
+
+    if (!trendRaw || trendRaw.length === 0) return;
+
+    const makeTags = (list, cls) => list.slice(0, 8).map(w =>
+        `<span class="trend-tag ${cls}">${w.word} ${w.growthRate > 0 ? '+' : ''}${w.growthRate}%</span>`
+    ).join('');
+
+    rising.innerHTML = makeTags(trendRaw.filter(t => t.trend === 'rising'), 'rising');
+    newTags.innerHTML = makeTags(trendRaw.filter(t => t.trend === 'new'), 'new');
+    stable.innerHTML = makeTags(trendRaw.filter(t => t.trend === 'stable'), 'stable');
+    falling.innerHTML = makeTags(trendRaw.filter(t => t.trend === 'falling'), 'falling');
+
+    document.getElementById('trendOverview').style.display = 'flex';
+}
+
+// 初始化词云控件
+function initWordCloudControls() {
+    // 画布尺寸
+    function resizeWCCanvas() {
+        const wrapper = document.getElementById('wcCanvasWrapper');
+        if (!wrapper) return;
+        wcCanvas.width = wrapper.clientWidth;
+        wcCanvas.height = wrapper.clientHeight;
+        if (!wcIsAnimating) layoutWordCloud();
+    }
+    resizeWCCanvas();
+    window.addEventListener('resize', () => { resizeWCCanvas(); });
+
+    // 鼠标悬停
+    wcCanvas.addEventListener('mousemove', (e) => {
+        const rect = wcCanvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const w = getWordAtPoint(x, y);
+
+        if (w) {
+            // 显示 tooltip
+            const tipWord = document.getElementById('wcTipWord');
+            const tipCount = document.getElementById('wcTipCount');
+            const tipNovels = document.getElementById('wcTipNovels');
+            const tipType = document.getElementById('wcTipType');
+            const tipHeat = document.getElementById('wcTipHeat');
+            const tipBadge = document.getElementById('wcTipTrendBadge');
+
+            tipWord.textContent = w.word;
+            tipCount.textContent = w.count;
+            tipNovels.textContent = w.novelCount;
+            tipType.textContent = w.dominantType;
+            const maxCount = Math.max(...wcFilteredWords.map(wv => wv.count), 1);
+            tipHeat.style.width = Math.round((w.count / maxCount) * 100) + '%';
+
+            if (wcShowTrend && w.trend && w.trend !== 'stable') {
+                tipBadge.style.display = 'inline-block';
+                tipBadge.className = `wc-tooltip-trend trend-${w.trend}`;
+                const labels = { rising: '🔥 急速上升', new: '⭐ 新兴词汇', falling: '📉 热度下降' };
+                tipBadge.textContent = labels[w.trend] || w.label;
+            } else {
+                tipBadge.style.display = 'none';
+            }
+
+            const ex = e.clientX, ey = e.clientY;
+            const wrapRect = document.getElementById('wcCanvasWrapper').getBoundingClientRect();
+            let tx = ex - wrapRect.left + 16;
+            let ty = ey - wrapRect.top - 20;
+            if (tx + 200 > wrapRect.width) tx = ex - wrapRect.left - 200;
+            wcTooltip.style.left = tx + 'px';
+            wcTooltip.style.top = ty + 'px';
+            wcTooltip.style.display = 'block';
+            wcCanvas.style.cursor = 'pointer';
+        } else {
+            wcTooltip.style.display = 'none';
+            wcCanvas.style.cursor = 'crosshair';
+        }
+    });
+
+    wcCanvas.addEventListener('mouseleave', () => {
+        wcTooltip.style.display = 'none';
+    });
+
+    // 点击查看详情
+    wcCanvas.addEventListener('click', (e) => {
+        const rect = wcCanvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const w = getWordAtPoint(x, y);
+        if (w) showWordDetail(w);
+    });
+
+    // 视图切换
+    document.getElementById('wcViewBtn').addEventListener('click', (e) => {
+        if (wcViewMode === 'spiral') {
+            wcViewMode = 'rect';
+            e.target.textContent = '📊 矩形视图';
+            stopWCAnimation();
+        } else {
+            wcViewMode = 'spiral';
+            e.target.innerHTML = '🌀 螺旋视图 <i class="fas fa-chevron-down"></i>';
+            startWCAnimation();
+        }
+    });
+
+    // 趋势预测开关
+    document.getElementById('wcTrendBtn').addEventListener('click', (e) => {
+        wcShowTrend = !wcShowTrend;
+        if (wcShowTrend) {
+            e.target.classList.add('active');
+            e.target.innerHTML = '🔮 隐藏预测 <i class="fas fa-chevron-down"></i>';
+            updateTrendOverview();
+        } else {
+            e.target.classList.remove('active');
+            e.target.innerHTML = '🔮 趋势预测 <i class="fas fa-chevron-down"></i>';
+            document.getElementById('trendOverview').style.display = 'none';
+        }
+        if (wcViewMode === 'spiral') {
+            stopWCAnimation();
+            startWCAnimation();
+        } else {
+            layoutWordCloud();
+        }
+    });
+
+    // 排序切换
+    document.getElementById('wcSortBtn').addEventListener('click', (e) => {
+        if (wcSortMode === 'count') {
+            wcSortMode = 'alpha';
+            e.target.innerHTML = '🔤 按字母排序';
+        } else {
+            wcSortMode = 'count';
+            e.target.innerHTML = '📊 按频次排序 <i class="fas fa-chevron-down"></i>';
+        }
+        applyWCFilter(wcFilteredWords.length > 0 ? wcFilteredWords : wordCloudRaw.map(w => {
+            const t = (trendRaw || []).find(tr => tr.word === w.word) || {};
+            return { ...w, trend: t.trend || 'stable', growthRate: t.growthRate || 0, label: t.label || '➡️ 平稳' };
+        }));
+    });
+
+    // 热度筛选标签
+    document.querySelectorAll('.wc-filter-tag').forEach(tag => {
+        tag.addEventListener('click', () => {
+            document.querySelectorAll('.wc-filter-tag').forEach(t => t.classList.remove('active'));
+            tag.classList.add('active');
+            wcFilterMode = tag.dataset.filter;
+
+            // 重新从原始数据过滤
+            let data = wordCloudRaw;
+            if (wcSelectedType !== 'all') {
+                data = data.filter(d => d.dominantType === wcSelectedType);
+            }
+            const trendMap = {};
+            (trendRaw || []).forEach(t => { trendMap[t.word] = t; });
+            let merged = data.map(w => {
+                const t = trendMap[w.word] || {};
+                return { ...w, trend: t.trend || 'stable', growthRate: t.growthRate || 0, label: t.label || '➡️ 平稳' };
+            });
+            applyWCFilter(merged);
+        });
+    });
+
+    // 关闭详情
+    document.getElementById('wcDetailClose').addEventListener('click', () => {
+        document.getElementById('wcDetailPanel').style.display = 'none';
+    });
+
+    // 初始化
+    initWCTypeFilter();
+    loadWordCloudData();
+    startWCAnimation();
+}
+
+// ============================================================
+// 评论系统
+// ============================================================
+const COMMENT_PAGE = 'firstPage';
+
+function loadComments() {
+    fetch(`/myApp/getComments/?page=${COMMENT_PAGE}`)
+        .then(res => res.json())
+        .then(data => { if (data.code === 200) renderComments(data.data); })
+        .catch(err => console.error('加载评论失败:', err));
+}
+
+function renderComments(comments) {
+    const list = document.getElementById('commentList');
+    if (!comments || comments.length === 0) {
+        list.innerHTML = `<div class="no-comments"><i class="fas fa-comments"></i><div>暂无评论，来发表第一条吧！</div></div>`;
+        return;
+    }
+    list.innerHTML = comments.map(c => `
+        <div class="comment-item">
+            <div class="comment-avatar">${(c.username||'U').charAt(0).toUpperCase()}</div>
+            <div class="comment-content">
+                <div class="comment-user">${escapeHtml(c.username||'匿名用户')}</div>
+                <div class="comment-text">${escapeHtml(c.content)}</div>
+                <div class="comment-time">${c.time}</div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+document.getElementById('submitComment').addEventListener('click', function() {
+    const input = document.getElementById('commentInput');
+    const content = input.value.trim();
+    if (!content) { alert('请输入评论内容'); return; }
+    const formData = new FormData();
+    formData.append('page', COMMENT_PAGE);
+    formData.append('content', content);
+    fetch('/myApp/addComment/', { method: 'POST', body: formData })
+        .then(res => res.json())
+        .then(data => {
+            if (data.code === 200) { input.value = ''; loadComments(); alert('评论成功！'); }
+            else alert(data.msg || '评论失败');
+        })
+        .catch(err => { console.error('评论失败:', err); alert('评论失败，请稍后重试'); });
+});
+
+// ============================================================
+// 启动
+// ============================================================
+function init() {
+    initCharts();
+    initControls();
+    // 词云由 wordcloud-module.js 自动初始化
+    refreshAll();
+    loadComments();
+
+    window.addEventListener('resize', () => {
+        barChart.resize(); pieChart.resize(); scatterChart.resize();
+        avgBarChart.resize(); trendChart.resize();
+        authorTopChart.resize(); novelTopChart.resize();
+        // 词云画布自适应由 module 处理
+    });
+}
+
+init();
+</script>
+</body>
+</html>
