@@ -1,0 +1,1168 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <link rel="prefetch" href="{% url 'lead' %}">
+    <title>灵枢·灵感工坊 | 阅读基因 · AI深度分析</title>
+    <!-- Font Awesome & ECharts -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="{% static 'js/echarts.min.js' %}"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+
+        body {
+            background: #eef5fc;
+            padding: 24px 28px 40px;
+            min-height: 100vh;
+            color: #1a3b4e;
+        }
+
+        .dashboard {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* 头部：标题区居中，右侧按钮仍在最右 */
+        .app-header {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+        .title-section {
+            grid-column: 2;
+            text-align: center;
+            justify-self: center;
+        }
+        .header-right { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 12px; }
+        .fifth-user-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            overflow: hidden;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #63D4D4, #2c9ab3);
+            color: white;
+            font-weight: 700;
+            font-size: 1.1rem;
+            border: 2px solid rgba(99, 212, 212, 0.5);
+            box-shadow: 0 4px 12px rgba(44, 154, 179, 0.25);
+        }
+        .fifth-user-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .fifth-user-avatar-link {
+            display: flex;
+            text-decoration: none;
+            color: inherit;
+            border-radius: 50%;
+        }
+        .fifth-user-avatar-link:hover { opacity: 0.92; }
+        .title-section h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1f6e8c, #2c9ab3);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .title-section p { color: #4f7e94; margin-top: 6px; }
+        .profile-badge {
+            background: rgba(44, 154, 179, 0.15);
+            padding: 8px 20px;
+            border-radius: 40px;
+            border: 1px solid rgba(44, 154, 179, 0.3);
+            color: #1f6e8c;
+            font-weight: 500;
+            backdrop-filter: blur(4px);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .profile-badge:hover { background: rgba(44,154,179,0.25); }
+
+        /* 问卷弹窗 */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,20,30,0.5); backdrop-filter: blur(6px);
+            z-index: 2000; display: flex; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.25s;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .questionnaire-card {
+            background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(12px);
+            border-radius: 40px; padding: 30px 32px; max-width: 640px; width: 92%;
+            max-height: 88vh; overflow-y: auto; box-shadow: 0 30px 50px rgba(27,78,99,0.2);
+            border: 1px solid #8EE6E6; transform: scale(0.95); transition: transform 0.25s;
+        }
+        .form-section-label {
+            font-size: 0.78rem; font-weight: 700; color: #175d73; margin: 18px 0 10px;
+            padding-bottom: 6px; border-bottom: 1px dashed rgba(99,212,212,0.45);
+            letter-spacing: 0.02em;
+        }
+        .modal-overlay.active .questionnaire-card { transform: scale(1); }
+        .q-title { font-size: 1.8rem; font-weight: 700; color: #175d73; margin-bottom: 8px; }
+        .q-sub { color: #4f7e94; margin-bottom: 24px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-weight: 600; color: #1f6e8c; margin-bottom: 6px; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; background: #f4fbfe; border: 1px solid #c2dee8;
+            border-radius: 20px; padding: 12px 18px; font-size: 0.9rem; color: #1a3b4e; outline: none;
+        }
+        .form-group textarea { resize: vertical; min-height: 70px; }
+        .form-row { display: flex; gap: 15px; }
+        .form-row .form-group { flex: 1; }
+        .tag-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+        .tag-option {
+            background: #e2f2f7; border: 1px solid #b0d8e8; border-radius: 30px;
+            padding: 6px 16px; font-size: 0.8rem; cursor: pointer; transition: 0.2s;
+        }
+        .tag-option.active { background: #2c9ab3; color: white; border-color: #2c9ab3; }
+        .modal-actions { display: flex; gap: 15px; justify-content: flex-end; margin-top: 30px; }
+        .btn-primary { background: #2c9ab3; border: none; border-radius: 40px; padding: 12px 28px; color: white; font-weight: 600; cursor: pointer; }
+        .btn-secondary { background: transparent; border: 1px solid #b0d8e8; border-radius: 40px; padding: 12px 28px; color: #1f6e8c; cursor: pointer; }
+
+        /* 双栏：左灵感档案 · 右生成器 */
+        .analysis-layout {
+            display: grid;
+            grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
+            gap: 28px;
+            align-items: start;
+        }
+        @media (max-width: 1024px) {
+            .analysis-layout {
+                grid-template-columns: 1fr;
+            }
+            .archive-panel { position: static; }
+        }
+        .archive-panel {
+            position: sticky;
+            top: 20px;
+        }
+        .generator-column {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            min-width: 0;
+        }
+
+        /* 通用卡片 */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.75); backdrop-filter: blur(8px);
+            border-radius: 32px; padding: 22px 24px; box-shadow: 0 12px 28px rgba(27, 78, 99, 0.06);
+            border: 1px solid rgba(99, 212, 212, 0.25);
+        }
+        .card-header {
+            display: flex; align-items: center; gap: 10px; margin-bottom: 18px;
+            padding-bottom: 12px; border-bottom: 1px solid rgba(99, 212, 212, 0.3);
+        }
+        .card-header i { font-size: 1.4rem; color: #2c9ab3; }
+        .card-header h3 { font-size: 1.25rem; font-weight: 700; color: #175d73; }
+
+        /* 阅读基因内部样式 */
+        .profile-section-title { font-weight: 700; color: #175d73; margin: 16px 0 8px; font-size: 0.95rem; display: flex; align-items: center; gap: 6px; }
+        .profile-stats { display: flex; gap: 16px; margin: 10px 0 16px; flex-wrap: wrap; }
+        .stat-badge { background: #e2f2f7; border-radius: 40px; padding: 8px 18px; font-size: 0.9rem; color: #1a5f73; }
+        .history-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+        .history-tag {
+            background: white; border: 1px solid #b0d8e8; border-radius: 30px;
+            padding: 4px 14px; font-size: 0.8rem; color: #1f6e8c;
+        }
+        .refresh-profile-btn {
+            background: transparent; border: 1px dashed #63D4D4; border-radius: 30px;
+            padding: 6px 18px; font-size: 0.8rem; color: #2c9ab3; cursor: pointer;
+        }
+
+        /* 生成器 · 个性化与简介编辑 */
+        .gen-pref-section {
+            background: rgba(226, 242, 247, 0.55);
+            border-radius: 20px;
+            padding: 16px 18px;
+            margin: 14px 0 10px;
+            border: 1px dashed rgba(99, 212, 212, 0.45);
+        }
+        .pref-caption {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #175d73;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .pref-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 12px 14px;
+            margin-bottom: 12px;
+        }
+        .pref-field label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #1f6e8c;
+            margin-bottom: 4px;
+        }
+        .pref-field select, .pref-field textarea {
+            width: 100%;
+            background: #fff;
+            border: 1px solid #c2dee8;
+            border-radius: 16px;
+            padding: 8px 12px;
+            font-size: 0.85rem;
+            color: #1a3b4e;
+        }
+        .pref-field textarea { min-height: 72px; resize: vertical; }
+        .intro-editor-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 14px 0 8px;
+            font-weight: 700;
+            color: #175d73;
+            font-size: 0.95rem;
+        }
+        .novel-intro-textarea {
+            width: 100%;
+            min-height: 220px;
+            background: #f9feff;
+            padding: 16px 18px;
+            border-radius: 20px;
+            border: 1px solid #c2dee8;
+            border-left: 5px solid #63D4D4;
+            line-height: 1.75;
+            font-size: 0.92rem;
+            color: #1a4b5e;
+            outline: none;
+            resize: vertical;
+            font-family: inherit;
+        }
+        .novel-intro-textarea:focus {
+            border-color: #63D4D4;
+            box-shadow: 0 0 0 2px rgba(99, 212, 212, 0.2);
+        }
+        .intro-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+        .gen-toast {
+            position: fixed;
+            bottom: 28px;
+            left: 50%;
+            transform: translateX(-50%) translateY(12px);
+            background: rgba(23, 93, 115, 0.92);
+            color: #fff;
+            padding: 10px 22px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            z-index: 3000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s, transform 0.25s;
+        }
+        .gen-toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        /* 生成器 */
+        .filter-row { display: flex; flex-wrap: wrap; gap: 12px; margin: 18px 0; }
+        .filter-select { background: white; border: 1px solid #c2dee8; border-radius: 40px; padding: 10px 20px; }
+        .generate-btn {
+            background: linear-gradient(145deg, #63D4D4, #2c9ab3); border: none; border-radius: 40px;
+            padding: 12px 28px; color: white; font-weight: 700; cursor: pointer;
+        }
+        .result-card {
+            background: rgba(255, 255, 255, 0.6); border-radius: 24px; padding: 20px;
+            margin-top: 20px; border: 1px solid #d6ecf2;
+        }
+        .novel-title { font-size: 1.8rem; font-weight: 800; color: #175d73; }
+        .novel-meta { display: flex; gap: 20px; color: #3e778b; margin-bottom: 16px; }
+        .novel-intro {
+            background: #f9feff; padding: 16px 20px; border-radius: 20px;
+            border-left: 5px solid #63D4D4; line-height: 1.7; margin-bottom: 20px;
+            white-space: pre-line;
+        }
+        .analysis-block {
+            background: #e2f2f7; border-radius: 18px; padding: 16px 20px; margin: 18px 0;
+            border-left: 4px solid #2c9ab3;
+        }
+        .analysis-block h4 { color: #175d73; margin-bottom: 10px; font-size: 1rem; display: flex; align-items: center; gap: 6px; }
+        .analysis-block p { color: #1e4f63; line-height: 1.6; font-size: 0.9rem; }
+        .ref-section { background: #e2f2f7; border-radius: 18px; padding: 14px 18px; }
+        .ref-item { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #b0d8e8; }
+        .mini-chart-wrap { margin: 12px 0 8px; }
+        .mini-chart-hint {
+            font-size: 0.72rem;
+            color: #5f8d9e;
+            margin-top: 6px;
+            line-height: 1.45;
+        }
+        .mini-chart { height: 200px; width: 100%; margin: 8px 0 4px; }
+
+        .footer-note { margin-top: 30px; text-align: right; color: #6f9eb0; border-top: 1px solid #cde3ec; padding-top: 20px; }
+
+        .back-to-lead-fixed {
+            position: fixed;
+            top: 14px;
+            left: 14px;
+            z-index: 10050;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-radius: 999px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            color: #1e5f72;
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid rgba(99, 212, 212, 0.45);
+            box-shadow: 0 4px 16px rgba(27, 78, 99, 0.12);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .back-to-lead-fixed:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(44, 154, 179, 0.2);
+            border-color: #63D4D4;
+        }
+    </style>
+</head>
+<body>
+<a href="/myApp/lead/" class="back-to-lead-fixed" title="返回导航中心"><i class="fas fa-compass"></i> 返回首页</a>
+<div class="dashboard">
+    <div class="app-header">
+        <div class="title-section">
+            <h1><i class="fas fa-flask" style="color:#2c9ab3; margin-right: 12px;"></i>灵枢·灵感工坊</h1>
+            <p>阅读基因 + 爆款生成器 · 档案与个性化需求驱动</p>
+        </div>
+        <div class="header-right">
+            <a href="{% url 'fourthPage' %}" class="fifth-user-avatar-link" title="个人中心">
+            <div class="fifth-user-avatar" title="当前账号头像">
+                {% if user_has_custom_avatar %}
+                <img src="{{ user_avatar }}" alt="">
+                {% else %}
+                <span>{{ username|slice:":1"|default:"U"|upper }}</span>
+                {% endif %}
+            </div>
+            </a>
+            <div class="profile-badge" id="openQuestionnaireBtn">
+                <i class="fas fa-user-edit"></i> 编辑灵感档案
+            </div>
+        </div>
+    </div>
+
+    <!-- 问卷弹窗 -->
+    <div class="modal-overlay" id="questionnaireModal">
+        <div class="questionnaire-card">
+            <div class="q-title">✨ 灵感档案</div>
+            <div class="q-sub">填写越完整，生成器与灵犀 AI 的参考越准（含阅龄、职业与阅读习惯）</div>
+            <form id="profileForm">
+                <div class="form-section-label">基础信息</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>性别</label>
+                        <select id="qGender"><option value="保密">保密</option><option value="男">男</option><option value="女">女</option></select>
+                    </div>
+                    <div class="form-group">
+                        <label>年龄范围</label>
+                        <select id="qAge"><option value="18-25">18-25</option><option value="26-35">26-35</option><option value="36+">36+</option></select>
+                    </div>
+                </div>
+                <div class="form-section-label">阅读背景与习惯</div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>阅龄（接触网文的大致时长）</label>
+                        <select id="qReadingAge">
+                            <option value="">未填写</option>
+                            <option value="1年以内">1年以内</option>
+                            <option value="1-3年">1-3年</option>
+                            <option value="3-5年">3-5年</option>
+                            <option value="5-10年">5-10年</option>
+                            <option value="10年以上">10年以上</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>平均每周阅读小说时长</label>
+                        <select id="qWeeklyHours">
+                            <option value="">未填写</option>
+                            <option value="少于3小时">少于3小时</option>
+                            <option value="3-7小时">3-7小时</option>
+                            <option value="7-15小时">7-15小时</option>
+                            <option value="15-25小时">15-25小时</option>
+                            <option value="25小时以上">25小时以上</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>职业领域</label>
+                    <input type="text" id="qCareer" placeholder="例如：互联网 / 学生 / 金融 / 医疗 / 自由职业 / 其他">
+                </div>
+                <div class="form-group">
+                    <label>常在哪些平台阅读（多选）</label>
+                    <div class="tag-group" id="platformTags">
+                        <span class="tag-option" data-value="飞卢">飞卢</span>
+                        <span class="tag-option" data-value="起点中文网">起点</span>
+                        <span class="tag-option" data-value="晋江文学城">晋江</span>
+                        <span class="tag-option" data-value="番茄小说">番茄</span>
+                        <span class="tag-option" data-value="七猫">七猫</span>
+                        <span class="tag-option" data-value="微信读书">微信读书</span>
+                        <span class="tag-option" data-value="纵横中文网">纵横</span>
+                        <span class="tag-option" data-value="其他平台">其他</span>
+                    </div>
+                </div>
+                <div class="form-section-label">偏好与创作</div>
+                <div class="form-group">
+                    <label>性格特点 (多选)</label>
+                    <div class="tag-group" id="personalityTags">
+                        <span class="tag-option" data-value="热血">🔥 热血</span>
+                        <span class="tag-option" data-value="冷静">🧊 冷静</span>
+                        <span class="tag-option" data-value="幽默">😄 幽默</span>
+                        <span class="tag-option" data-value="脑洞大">💡 脑洞大</span>
+                        <span class="tag-option" data-value="沉稳">📚 沉稳</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>兴趣爱好</label>
+                    <input type="text" id="qHobby" placeholder="例如：游戏、动漫、历史、科幻……">
+                </div>
+                <div class="form-group">
+                    <label>喜欢的小说类型 (多选)</label>
+                    <div class="tag-group" id="typeTags">
+                        <span class="tag-option" data-value="玄幻奇幻">玄幻奇幻</span>
+                        <span class="tag-option" data-value="都市言情">都市言情</span>
+                        <span class="tag-option" data-value="军事历史">军事历史</span>
+                        <span class="tag-option" data-value="科幻网游">科幻网游</span>
+                        <span class="tag-option" data-value="同人小说">同人小说</span>
+                        <span class="tag-option" data-value="恐怖灵异">恐怖灵异</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>写作习惯/历史</label>
+                    <textarea id="qWriting" placeholder="是否有写作经验？喜欢什么文风？"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>喜欢的作者 (多个用逗号分隔)</label>
+                    <input type="text" id="qAuthors" placeholder="例如：天蚕土豆、辰东、会说话的肘子">
+                </div>
+            </form>
+            <div class="modal-actions">
+                <button class="btn-secondary" id="closeModalBtn">稍后再说</button>
+                <button class="btn-primary" id="saveProfileBtn">保存档案 · 开启智析</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="analysis-layout">
+        <!-- 左侧：灵感档案（问卷结果 + 浏览/收藏标签） -->
+        <aside class="archive-panel">
+            <div class="glass-card">
+                <div class="card-header">
+                    <i class="fas fa-id-card"></i>
+                    <h3>灵感档案</h3>
+                    <button type="button" class="refresh-profile-btn" id="refreshProfileBtn" style="margin-left: auto;"><i class="fas fa-sync-alt"></i> 刷新</button>
+                </div>
+                <p style="font-size:0.85rem; color:#4f7e94; margin-bottom:14px;">问卷偏好与阅读行为摘要（含阅龄、职业、平台），驱动右侧生成器与 AI 分析。</p>
+                <div id="userProfileSummary">
+                    <div class="profile-stats">
+                        <span class="stat-badge" id="profileGender">性别: 保密</span>
+                        <span class="stat-badge" id="profileAge">年龄: 18-25</span>
+                        <span class="stat-badge" id="profilePersonality">性格: —</span>
+                    </div>
+                    <div class="profile-stats" style="margin-top:10px;">
+                        <span class="stat-badge" id="profileReadingAge">阅龄: —</span>
+                        <span class="stat-badge" id="profileWeeklyHours">周阅读: —</span>
+                    </div>
+                    <div class="profile-section-title"><i class="fas fa-briefcase" style="color:#2c9ab3;"></i> 职业领域</div>
+                    <div class="history-tags" id="profileCareerBox"><span class="history-tag">未填写</span></div>
+                    <div class="profile-section-title"><i class="fas fa-tablet-alt" style="color:#2c9ab3;"></i> 常用阅读平台</div>
+                    <div class="history-tags" id="profilePlatforms"></div>
+                    <div class="profile-section-title"><i class="fas fa-heart" style="color:#2c9ab3;"></i> 喜欢类型</div>
+                    <div class="history-tags" id="profileTypes"></div>
+                    <div class="profile-section-title"><i class="fas fa-pen-fancy"></i> 写作习惯</div>
+                    <div class="history-tags" id="profileWriting"></div>
+                    <div class="profile-section-title"><i class="fas fa-user-check"></i> 喜欢作者</div>
+                    <div class="history-tags" id="profileAuthors"></div>
+                </div>
+                <div class="profile-section-title"><i class="fas fa-eye"></i> 最近浏览</div>
+                <div class="history-tags" id="historyTags"></div>
+                <div class="profile-section-title"><i class="fas fa-bookmark"></i> 我的收藏</div>
+                <div class="history-tags" id="collectTags"></div>
+                <p style="font-size:0.8rem; margin-top:12px; color:#3e778b;"><i class="fas fa-info-circle"></i> 浏览/收藏可点「刷新」更换展示</p>
+            </div>
+        </aside>
+
+        <!-- 右侧：爆款生成器 -->
+        <div class="generator-column">
+            <div class="glass-card">
+                <div class="card-header">
+                    <i class="fas fa-bolt"></i>
+                    <h3>⚡ 爆款小说生成器 · 档案驱动</h3>
+                </div>
+                <p style="margin-bottom: 10px; color: #2b7188;">基于你的「灵感档案」、浏览收藏 + 飞卢真实数据；下方可补充叙事偏好与剧情要求，生成后简介可直接编辑。</p>
+                
+                <div class="filter-row">
+                    <select id="typeSelect" class="filter-select">
+                        <option value="all">📚 全部分类</option>
+                        <option value="玄幻奇幻">玄幻奇幻</option>
+                        <option value="都市言情">都市言情</option>
+                        <option value="科幻网游">科幻网游</option>
+                        <option value="同人小说">同人小说</option>
+                    </select>
+                    <select id="heatSelect" class="filter-select">
+                        <option value="high">🔥 高热赛道</option>
+                        <option value="rising">📈 新兴潜力</option>
+                        <option value="personalized">🎯 档案适配 (推荐)</option>
+                    </select>
+                    <button class="generate-btn" id="generateNovelBtn"><i class="fas fa-magic"></i> 生成爆款灵感</button>
+                </div>
+
+                <div class="gen-pref-section">
+                    <div class="pref-caption"><i class="fas fa-sliders-h"></i> 个性化需求（参与生成）</div>
+                    <div class="pref-grid">
+                        <div class="pref-field">
+                            <label for="toneSelect">叙事基调</label>
+                            <select id="toneSelect">
+                                <option value="balanced">均衡</option>
+                                <option value="light">轻松欢快</option>
+                                <option value="serious">严肃正剧</option>
+                                <option value="dark">暗黑压抑</option>
+                                <option value="comedy">沙雕搞笑</option>
+                            </select>
+                        </div>
+                        <div class="pref-field">
+                            <label for="paceSelect">叙事节奏</label>
+                            <select id="paceSelect">
+                                <option value="fast">快节奏爽文</option>
+                                <option value="slow">慢热铺垫</option>
+                                <option value="mixed">张弛有度</option>
+                            </select>
+                        </div>
+                        <div class="pref-field">
+                            <label for="povSelect">视角 / 频道</label>
+                            <select id="povSelect">
+                                <option value="male">男频主视角</option>
+                                <option value="female">女频向</option>
+                                <option value="dual">双强 / 群像</option>
+                                <option value="neutral">不强调</option>
+                            </select>
+                        </div>
+                        <div class="pref-field">
+                            <label for="powerSelect">金手指类型偏好</label>
+                            <select id="powerSelect">
+                                <option value="auto">与书库随机融合</option>
+                                <option value="system">系统流</option>
+                                <option value="sign">签到 / 打卡</option>
+                                <option value="rebirth">重生 / 回档</option>
+                                <option value="talent">天赋 / 血脉</option>
+                                <option value="none">弱化金手指</option>
+                            </select>
+                        </div>
+                        <div class="pref-field" style="grid-column: 1 / -1;">
+                            <label for="userExtraPrompt">剧情 / 人设补充（可选）</label>
+                            <textarea id="userExtraPrompt" placeholder="例如：希望有学院副本、感情线要少、反派要有智商、偏群像……"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mini-chart-wrap">
+                    <div class="pref-caption" style="margin-bottom:4px;"><i class="fas fa-chart-bar"></i> 参考书热度条带图</div>
+                    <p class="mini-chart-hint">展示<strong>当前筛选条件下</strong>书库中阅读量最高的 5 部参考书，纵轴为站内<strong>累计阅读量（百万）</strong>，横轴为书名缩写，便于你对标「量级」与题材热度。切换上方「分类 / 热度」时图表会同步更新。</p>
+                    <p class="mini-chart-hint" id="refBarFilterHint" style="font-weight:600;color:#1f6e8c;"></p>
+                    <div id="trendMiniChart" class="mini-chart" role="img" aria-label="参考书累计阅读量柱状图"></div>
+                </div>
+
+                <div id="resultContainer" class="result-card">
+                    <div class="novel-title" id="genTitle">开局觉醒sss级天赋</div>
+                    <div class="novel-meta">
+                        <span id="genType"><i class="fas fa-tag"></i> 玄幻奇幻</span>
+                        <span id="genReadRef"><i class="fas fa-chart-line"></i> 参考阅读量: 6.0亿</span>
+                        <span id="genRate"><i class="fas fa-star"></i> 预估评分: 9.8</span>
+                    </div>
+                    <div class="intro-editor-label">
+                        <span><i class="fas fa-align-left"></i> 小说简介（生成后可自由修改）</span>
+                        <button type="button" class="refresh-profile-btn" id="restoreIntroBtn" title="放弃手动修改，恢复为本次生成结果"><i class="fas fa-undo"></i> 恢复本次生成</button>
+                    </div>
+                    <textarea class="novel-intro-textarea" id="genIntro" rows="12" spellcheck="false"
+                        placeholder="点击「生成爆款灵感」后此处会出现多段结构化简介；你可直接改写段落、增删剧情再保存或收藏。"></textarea>
+                    <!-- 新增个性化分析区块 -->
+                    <div class="analysis-block" id="personalAnalysis">
+                        <h4><i class="fas fa-microchip"></i> 🔍 个性化分析</h4>
+                        <p id="analysisText">正在生成分析...</p>
+                    </div>
+                    <div class="ref-section">
+                        <div class="ref-title"><i class="fas fa-database"></i> 参考依据 & 数据支撑</div>
+                        <div id="refList"></div>
+                    </div>
+                    <div style="margin-top: 16px; display: flex; gap: 12px; justify-content: flex-end;">
+                        <button class="refresh-profile-btn" id="regenerateBtn"><i class="fas fa-dice"></i> 换一个</button>
+                        <button class="refresh-profile-btn" id="saveIdeaBtn"><i class="far fa-bookmark"></i> 收藏灵感</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="genToast" class="gen-toast" role="status" aria-live="polite"></div>
+    <div class="footer-note">✦ 数据驱动 · 浏览/收藏/档案与个性化需求 ✦</div>
+</div>
+
+<script>
+    (function(){
+        // ---------- 后端真实数据（服务端渲染注入） ----------
+        const novelDB = {{ real_novels_json|safe }};
+        let userProfile = {{ user_profile_json|safe }};
+        if (!userProfile.readingPlatforms) userProfile.readingPlatforms = [];
+        if (userProfile.readingAge === undefined) userProfile.readingAge = '';
+        if (userProfile.weeklyReadHours === undefined) userProfile.weeklyReadHours = '';
+        if (userProfile.careerField === undefined) userProfile.careerField = '';
+        let userHistory = {{ user_history_json|safe }};
+        let userCollect = {{ user_collect_json|safe }};
+
+        // UI元素
+        const modal = document.getElementById('questionnaireModal');
+        const openBtn = document.getElementById('openQuestionnaireBtn');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const saveProfileBtn = document.getElementById('saveProfileBtn');
+        const personalityTags = document.querySelectorAll('#personalityTags .tag-option');
+        const typeTags = document.querySelectorAll('#typeTags .tag-option');
+        
+        const profileGender = document.getElementById('profileGender');
+        const profileAge = document.getElementById('profileAge');
+        const profilePersonality = document.getElementById('profilePersonality');
+        const profileTypes = document.getElementById('profileTypes');
+        const profileWriting = document.getElementById('profileWriting');
+        const profileAuthors = document.getElementById('profileAuthors');
+        const profileReadingAge = document.getElementById('profileReadingAge');
+        const profileWeeklyHours = document.getElementById('profileWeeklyHours');
+        const profileCareerBox = document.getElementById('profileCareerBox');
+        const profilePlatforms = document.getElementById('profilePlatforms');
+        const historyTagsDiv = document.getElementById('historyTags');
+        const collectTagsDiv = document.getElementById('collectTags');
+        const platformTags = document.querySelectorAll('#platformTags .tag-option');
+
+        // 渲染浏览/收藏标签
+        function renderHistoryAndCollect() {
+            historyTagsDiv.innerHTML = userHistory.map(b => 
+                `<span class="history-tag" title="${b.type}">${b.title.length>10?b.title.slice(0,8)+'…':b.title}</span>`
+            ).join('');
+            collectTagsDiv.innerHTML = userCollect.map(b => 
+                `<span class="history-tag" title="${b.type}">${b.title.length>10?b.title.slice(0,8)+'…':b.title}</span>`
+            ).join('');
+        }
+
+        // 刷新浏览/收藏
+        function refreshHistoryCollect() {
+            const shuffled = [...novelDB].sort(()=>Math.random()-0.5);
+            userHistory = shuffled.slice(0,5).map(b=>({title:b.title, type:b.type}));
+            userCollect = shuffled.slice(5,10).map(b=>({title:b.title, type:b.type}));
+            renderHistoryAndCollect();
+        }
+
+        // 标签组交互
+        function setupTagGroup(tags, targetArray) {
+            tags.forEach(tag => {
+                tag.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    this.classList.toggle('active');
+                    const val = this.dataset.value;
+                    if (this.classList.contains('active')) {
+                        if (!targetArray.includes(val)) targetArray.push(val);
+                    } else {
+                        const idx = targetArray.indexOf(val);
+                        if (idx > -1) targetArray.splice(idx, 1);
+                    }
+                });
+            });
+        }
+        setupTagGroup(personalityTags, userProfile.personality);
+        setupTagGroup(typeTags, userProfile.favoriteTypes);
+        setupTagGroup(platformTags, userProfile.readingPlatforms);
+
+        function updateProfileFromForm() {
+            userProfile.gender = document.getElementById('qGender').value;
+            userProfile.age = document.getElementById('qAge').value;
+            userProfile.readingAge = document.getElementById('qReadingAge').value;
+            userProfile.weeklyReadHours = document.getElementById('qWeeklyHours').value;
+            userProfile.careerField = document.getElementById('qCareer').value.trim();
+            userProfile.hobby = document.getElementById('qHobby').value.trim();
+            userProfile.writing = document.getElementById('qWriting').value.trim();
+            const authorsRaw = document.getElementById('qAuthors').value.trim();
+            userProfile.authors = authorsRaw ? authorsRaw.split(',').map(s=>s.trim()) : [];
+        }
+
+        function renderProfileSummary() {
+            profileGender.innerText = `性别: ${userProfile.gender}`;
+            profileAge.innerText = `年龄: ${userProfile.age}`;
+            const pers = userProfile.personality.length ? userProfile.personality.join(' · ') : '—';
+            profilePersonality.innerText = `性格: ${pers}`;
+            profileReadingAge.innerText = `阅龄: ${userProfile.readingAge || '—'}`;
+            profileWeeklyHours.innerText = `周阅读: ${userProfile.weeklyReadHours || '—'}`;
+            if (userProfile.careerField) {
+                profileCareerBox.innerHTML = `<span class="history-tag" title="${userProfile.careerField}">${userProfile.careerField.length > 20 ? userProfile.careerField.slice(0,18)+'…' : userProfile.careerField}</span>`;
+            } else {
+                profileCareerBox.innerHTML = '<span class="history-tag">未填写</span>';
+            }
+            if (userProfile.readingPlatforms && userProfile.readingPlatforms.length) {
+                profilePlatforms.innerHTML = userProfile.readingPlatforms.map(p => `<span class="history-tag">${p}</span>`).join('');
+            } else {
+                profilePlatforms.innerHTML = '<span class="history-tag">未填写</span>';
+            }
+            
+            if (userProfile.favoriteTypes.length) {
+                profileTypes.innerHTML = userProfile.favoriteTypes.map(t => `<span class="history-tag">${t}</span>`).join('');
+            } else {
+                profileTypes.innerHTML = '<span class="history-tag">未填写</span>';
+            }
+            
+            if (userProfile.writing) {
+                profileWriting.innerHTML = `<span class="history-tag">${userProfile.writing.length>15?userProfile.writing.slice(0,13)+'…':userProfile.writing}</span>`;
+            } else {
+                profileWriting.innerHTML = '<span class="history-tag">未填写</span>';
+            }
+            
+            if (userProfile.authors.length) {
+                profileAuthors.innerHTML = userProfile.authors.slice(0,3).map(a => `<span class="history-tag">${a}</span>`).join('');
+            } else {
+                profileAuthors.innerHTML = '<span class="history-tag">未填写</span>';
+            }
+        }
+
+        // 保存档案（调用后端API）
+        function showGenToast(msg) {
+            const el = document.getElementById('genToast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.add('visible');
+            clearTimeout(showGenToast._t);
+            showGenToast._t = setTimeout(function() { el.classList.remove('visible'); }, 2600);
+        }
+
+        saveProfileBtn.addEventListener('click', function() {
+            updateProfileFromForm();
+            renderProfileSummary();
+            modal.classList.remove('active');
+
+            fetch('/myApp/saveUserProfile/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(userProfile)
+            }).then(function(res){ return res.json(); })
+              .then(function(data){
+                  if (data.code === 200) {
+                      showGenToast('✨ 灵感档案已保存');
+                  } else {
+                      showGenToast('⚠️ 保存失败：' + (data.msg || '未知错误'));
+                  }
+              }).catch(function(){
+                  showGenToast('✨ 档案已在本地更新（网络异常未校验）');
+              });
+        });
+
+        openBtn.addEventListener('click', ()=>{
+            document.getElementById('qGender').value = userProfile.gender;
+            document.getElementById('qAge').value = userProfile.age;
+            document.getElementById('qReadingAge').value = userProfile.readingAge || '';
+            document.getElementById('qWeeklyHours').value = userProfile.weeklyReadHours || '';
+            document.getElementById('qCareer').value = userProfile.careerField || '';
+            document.getElementById('qHobby').value = userProfile.hobby;
+            document.getElementById('qWriting').value = userProfile.writing;
+            document.getElementById('qAuthors').value = userProfile.authors.join(', ');
+            personalityTags.forEach(t => {
+                if (userProfile.personality.includes(t.dataset.value)) t.classList.add('active');
+                else t.classList.remove('active');
+            });
+            typeTags.forEach(t => {
+                if (userProfile.favoriteTypes.includes(t.dataset.value)) t.classList.add('active');
+                else t.classList.remove('active');
+            });
+            platformTags.forEach(t => {
+                if ((userProfile.readingPlatforms || []).includes(t.dataset.value)) t.classList.add('active');
+                else t.classList.remove('active');
+            });
+            modal.classList.add('active');
+        });
+        closeModalBtn.addEventListener('click', ()=> modal.classList.remove('active'));
+        modal.addEventListener('click', (e) => { if(e.target === modal) modal.classList.remove('active'); });
+
+        // 刷新按钮 (同时刷新浏览收藏)
+        document.getElementById('refreshProfileBtn').addEventListener('click', ()=>{
+            refreshHistoryCollect();
+            showGenToast('🔄 浏览与收藏展示已刷新');
+        });
+
+        // 初始化渲染
+        renderProfileSummary();
+        renderHistoryAndCollect();
+
+        // ---------- 爆款生成器 (增强分析) ----------
+        let lastGeneratedIntro = '';
+        const genIntroEl = document.getElementById('genIntro');
+        document.getElementById('restoreIntroBtn').addEventListener('click', function() {
+            if (lastGeneratedIntro) {
+                genIntroEl.value = lastGeneratedIntro;
+                showGenToast('已恢复为本次生成的简介');
+            } else {
+                showGenToast('请先生成一次灵感');
+            }
+        });
+
+        let miniChart = echarts.init(document.getElementById('trendMiniChart'));
+
+        /** 与「生成爆款灵感」使用同一套筛选池，保证柱状图与参考书逻辑一致 */
+        function getFilteredCandidates() {
+            const typeSelect = document.getElementById('typeSelect');
+            const heatSelect = document.getElementById('heatSelect');
+            let type = typeSelect.value;
+            let heat = heatSelect.value;
+            if (heat === 'personalized') {
+                if (userProfile.favoriteTypes && userProfile.favoriteTypes.length) type = userProfile.favoriteTypes[0];
+                if ((userProfile.personality || []).includes('脑洞大')) heat = 'rising';
+                else heat = 'high';
+            }
+            let candidates = novelDB.filter(function(b) {
+                if (type === 'all') return true;
+                return String(b.type || '').trim() === type;
+            });
+            if (candidates.length === 0) candidates = novelDB.slice();
+            if (heat === 'high') candidates = candidates.filter(function(b) { return (Number(b.allRead) || 0) > 20000000; });
+            else if (heat === 'rising') candidates = candidates.filter(function(b) {
+                var r = Number(b.allRead) || 0;
+                return r > 5000000 && r < 30000000;
+            });
+            if (candidates.length === 0) candidates = novelDB.slice();
+            return candidates;
+        }
+
+        function getFilterDescription() {
+            var ts = document.getElementById('typeSelect');
+            var hs = document.getElementById('heatSelect');
+            var type = ts ? ts.value : 'all';
+            var heatRaw = hs ? hs.value : 'high';
+            var uiPersonalized = false;
+            if (heatRaw === 'personalized') {
+                uiPersonalized = true;
+                if (userProfile.favoriteTypes && userProfile.favoriteTypes.length) type = userProfile.favoriteTypes[0];
+                heatRaw = (userProfile.personality || []).includes('脑洞大') ? 'rising' : 'high';
+            }
+            var typeLabel = type === 'all' ? '全部分类' : type;
+            var heatLabel = heatRaw === 'high'
+                ? '高热赛道（阅读>2000万）'
+                : (heatRaw === 'rising' ? '新兴潜力（500万–3000万）' : '');
+            if (uiPersonalized) {
+                return '档案适配 → ' + typeLabel + ' · ' + heatLabel;
+            }
+            return typeLabel + ' · ' + heatLabel;
+        }
+
+        function updateRefBarChart(candidates, filterHint) {
+            const pool = (candidates && candidates.length) ? candidates.slice() : novelDB.slice();
+            pool.sort(function(a, b) { return (Number(b.allRead) || 0) - (Number(a.allRead) || 0); });
+            const top5 = pool.slice(0, 5);
+            const titles = top5.map(function(b) {
+                var t = b.title || '—';
+                return t.length > 7 ? t.slice(0, 7) + '…' : t;
+            });
+            const vals = top5.map(function(b) { return Math.round((Number(b.allRead) || 0) / 1e6 * 100) / 100; });
+            var hintEl = document.getElementById('refBarFilterHint');
+            if (hintEl) {
+                hintEl.textContent = '当前筛选：' + (filterHint || getFilterDescription()) + ' · 共 ' + pool.length + ' 本入池，取阅读 TOP5';
+            }
+            miniChart.setOption({
+                title: {
+                    text: '参考书 · 累计阅读量（百万）',
+                    subtext: filterHint || getFilterDescription(),
+                    left: 'center',
+                    top: 4,
+                    textStyle: { fontSize: 12, color: '#175d73', fontWeight: 600 },
+                    subtextStyle: { fontSize: 10, color: '#5f8d9e' }
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: { type: 'shadow' },
+                    formatter: function(p) {
+                        if (!p || !p.length) return '';
+                        var i = p[0].dataIndex;
+                        var book = top5[i];
+                        if (!book) return '';
+                        var r = Number(book.allRead) || 0;
+                        var rStr = r >= 1e8 ? (r / 1e8).toFixed(2) + '亿' : (r >= 1e4 ? (r / 1e4).toFixed(0) + '万' : String(Math.round(r)));
+                        return book.title + '<br/>累计阅读：' + rStr + '<br/>纵轴单位：百万（与柱高一致）';
+                    }
+                },
+                grid: { left: 52, right: 18, top: 56, bottom: 56 },
+                xAxis: {
+                    type: 'category',
+                    data: titles,
+                    name: '参考书（书名缩写）',
+                    nameLocation: 'middle',
+                    nameGap: 36,
+                    axisLabel: { rotate: 22, fontSize: 10, color: '#3e778b' },
+                    nameTextStyle: { color: '#4c8ea3', fontSize: 11 }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '累计阅读（百万）',
+                    nameTextStyle: { color: '#4c8ea3', fontSize: 11 },
+                    axisLabel: { formatter: function(v) { return v; }, color: '#3a839b' },
+                    splitLine: { lineStyle: { color: '#e0eef0' } }
+                },
+                series: [{
+                    type: 'bar',
+                    data: vals,
+                    barWidth: '52%',
+                    itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                        { offset: 0, color: '#7fd1e3' },
+                        { offset: 1, color: '#2c9ab3' }
+                    ]) },
+                    label: { show: true, position: 'top', fontSize: 10, color: '#1f6f88', formatter: function(p) { return p.value; } }
+                }]
+            }, { notMerge: true });
+            miniChart.resize();
+        }
+
+        function refreshRefBarChart() {
+            updateRefBarChart(getFilteredCandidates());
+        }
+
+        document.getElementById('typeSelect').addEventListener('change', refreshRefBarChart);
+        document.getElementById('heatSelect').addEventListener('change', refreshRefBarChart);
+        refreshRefBarChart();
+
+        const genTitle = document.getElementById('genTitle');
+        const genType = document.getElementById('genType');
+        const genReadRef = document.getElementById('genReadRef');
+        const genRate = document.getElementById('genRate');
+        const refList = document.getElementById('refList');
+        const analysisText = document.getElementById('analysisText');
+
+        function getGeneratorPrefs() {
+            return {
+                tone: document.getElementById('toneSelect').value,
+                pace: document.getElementById('paceSelect').value,
+                pov: document.getElementById('povSelect').value,
+                power: document.getElementById('powerSelect').value,
+                extra: (document.getElementById('userExtraPrompt').value || '').trim()
+            };
+        }
+
+        // 生成个性化分析文本
+        function fmtReadShort(n) {
+            const x = Number(n) || 0;
+            if (x >= 1e8) return (x / 1e8).toFixed(2) + '亿';
+            if (x >= 1e4) return (x / 1e4).toFixed(0) + '万';
+            return String(Math.round(x));
+        }
+
+        /** 基于 CSV 简介片段、作者、读数、月票、档案与浏览收藏，生成多段简介 */
+        function buildRichIntro(generatedTitle, type, heat, refBooks) {
+            const prefs = getGeneratorPrefs();
+            const toneMap = { light: '轻松欢快', serious: '严肃正剧', dark: '暗黑压抑', comedy: '沙雕搞笑', balanced: '均衡' };
+            const paceMap = { fast: '快节奏、爽点密集', slow: '慢热铺垫、信息逐步释放', mixed: '张弛有度' };
+            const povMap = { male: '男频主视角', female: '女频向', dual: '双强/群像', neutral: '不强调单一视角' };
+            const powerMap = {
+                auto: '与书库随机参考书融合',
+                system: '系统流',
+                sign: '签到/打卡',
+                rebirth: '重生/回档',
+                talent: '天赋/血脉',
+                none: '弱化金手指、偏硬核博弈'
+            };
+
+            const r0 = refBooks[0] || {};
+            const r1 = refBooks[1] || r0;
+            const r2 = refBooks[2] || r0;
+            const tagLine = (r0.tags && r0.tags.length) ? r0.tags.slice(0, 4).join('、') : (type === 'all' ? '热血·脑洞·快节奏' : type);
+            const heroNames = ['林夜', '秦风', '苏晨', '白夜', '顾沉', '沈辞'];
+            const pname = heroNames[Math.floor(Math.random() * heroNames.length)];
+            let ta = userProfile.gender === '女' ? '她' : '他';
+            if (prefs.pov === 'female') ta = '她';
+            if (prefs.pov === 'male') ta = '他';
+
+            const blocks = [];
+
+            let prefLine = `【生成偏好】叙事基调「${toneMap[prefs.tone] || '均衡'}」；节奏「${paceMap[prefs.pace] || '张弛有度'}」；${povMap[prefs.pov] || '视角'}；金手指倾向：${powerMap[prefs.power] || '书库融合'}。`;
+            if (prefs.extra) {
+                prefLine += `\n【你的补充要求】${prefs.extra}`;
+            }
+            blocks.push(prefLine);
+
+            if (r0.intro_snippet && r0.intro_snippet.length > 20) {
+                const sn = r0.intro_snippet.length > 200 ? r0.intro_snippet.slice(0, 200) + '……' : r0.intro_snippet;
+                blocks.push(`【故事底色】（语料来自书库真实简介风格）${sn}`);
+            } else {
+                blocks.push(`【故事底色】在「${type === 'all' ? '全站' : type}」赛道中，${heat === 'high' ? '高热' : heat === 'rising' ? '上升期' : '适配向'}作品往往以「${tagLine}」为记忆锚点，读者对强设定与连续爽点的耐受度更高。`);
+            }
+
+            const hobbyHint = (userProfile.hobby || '').split(/[，,、\s]+/).filter(Boolean)[0];
+            const open = hobbyHint
+                ? `因与「${hobbyHint}」交织的一场变故`
+                : '因一桩意外卷入超凡序列';
+            blocks.push(`【主角与主线】${pname}${open}，被迫在${type === 'all' ? '波诡云谲的幻想都市' : '「' + type + '」世界'}中求生。${ta}所绑定的「${generatedTitle}」既是金手指也是枷锁：每一次升级都会牵动更大势力的注视，${ta}必须在规则与野心之间走出自己的路。`);
+
+            const w0 = r0.wordNum ? `约${(r0.wordNum / 10000).toFixed(1)}万字` : '长篇连载向';
+            const mt0 = r0.monthTicket ? `、月票约${fmtReadShort(r0.monthTicket)}` : '';
+            const fl0 = r0.allFlower ? `、鲜花约${fmtReadShort(r0.allFlower)}` : '';
+            blocks.push(`【数据对标·飞卢书库】主参考《${r0.title}》（${r0.author || '佚名'}）：累计阅读${fmtReadShort(r0.allRead)}，评分${Number(r0.rate || 0).toFixed(1)}，${w0}${mt0}${fl0}。辅证《${r1.title}》《${r2.title}》同类型读数与口碑，说明该方向在站内仍有${heat === 'rising' ? '增量读者' : '稳定基本盘'}。`);
+
+            const archBits = [];
+            if (userProfile.readingAge) archBits.push(`阅龄${userProfile.readingAge}`);
+            if (userProfile.careerField) archBits.push(`职业「${userProfile.careerField}」`);
+            if (userProfile.weeklyReadHours) archBits.push(`周阅读${userProfile.weeklyReadHours}`);
+            if (userProfile.readingPlatforms && userProfile.readingPlatforms.length) {
+                archBits.push(`常用平台${userProfile.readingPlatforms.slice(0, 2).join('、')}`);
+            }
+            const archStr = archBits.length ? archBits.join('，') : '你的档案';
+            const favT = userProfile.favoriteTypes && userProfile.favoriteTypes.length ? userProfile.favoriteTypes[0] : type;
+            const pers = userProfile.personality && userProfile.personality.length ? userProfile.personality.join('、') : '';
+            const authLike = userProfile.authors && userProfile.authors.length ? `欣赏 ${userProfile.authors.slice(0, 2).join('、')} 的风格，` : '';
+
+            let beh = '';
+            if (userHistory.length) beh += `最近浏览过《${userHistory[0].title}》`;
+            if (userCollect.length) beh += (beh ? '；' : '') + `收藏过《${userCollect[0].title}》`;
+            if (beh) beh = '结合' + beh + '，';
+
+            blocks.push(`【与你的阅读基因】${archStr}。${authLike}${pers ? `性格标签「${pers}」，` : ''}偏好「${favT}」。${beh}本创意在题材与节奏上向你的习惯靠拢。`);
+
+            const wtip = userProfile.writing ? `你自述的写作习惯：「${userProfile.writing.slice(0, 60)}${userProfile.writing.length > 60 ? '……' : ''}」——可将其中可视觉化的梗前置。` : '开篇建议用「强对比」建立期待：小人物视角 + 大格局预告。';
+            const t1 = (r0.tags && r0.tags[1]) || '副本';
+            const t2 = (r1.tags && r1.tags[0]) || '悬念';
+            const toneHint = prefs.tone === 'dark' ? '整体氛围可略压抑，代价与选择要见血。' : (prefs.tone === 'comedy' ? '可适度解构套路、用反差制造笑点。' : (prefs.tone === 'light' ? '语气质朴明快，减少说教。' : ''));
+            const paceHint = prefs.pace === 'fast' ? '章节钩子要密，避免长段设定堆砌。' : (prefs.pace === 'slow' ? '前中期允许铺世界观，但每章仍要有小推进。' : '高潮与铺垫交替出现。');
+            const powerHint = prefs.power === 'none' ? '尽量少用「一键升级」，多用信息差与博弈。' : (prefs.power === 'rebirth' ? '可利用时间差与先知优势制造碾压感。' : '');
+            blocks.push(`【爽点与结构】${wtip} ${toneHint}${paceHint}${powerHint} 中期可引入「${t1}」式关卡与「${t2}」式反转；结尾留一线钩子，方便续卷或联动同世界观。`);
+
+            return blocks.join('\n\n');
+        }
+
+        function generatePersonalizedAnalysis(title, type, refBooks) {
+            const parts = [];
+            if (userProfile.readingAge) {
+                parts.push(`阅龄约${userProfile.readingAge}，`);
+            }
+            if (userProfile.careerField) {
+                parts.push(`职业背景「${userProfile.careerField}」，`);
+            }
+            if (userProfile.weeklyReadHours) {
+                parts.push(`每周约${userProfile.weeklyReadHours}用于读小说，`);
+            }
+            if (userProfile.readingPlatforms && userProfile.readingPlatforms.length) {
+                parts.push(`常在${userProfile.readingPlatforms.slice(0,2).join('、')}等平台阅读，`);
+            }
+            if (userProfile.personality.length) {
+                parts.push(`你性格${userProfile.personality.join('、')}，`);
+            }
+            if (userProfile.favoriteTypes.length) {
+                parts.push(`偏好${userProfile.favoriteTypes[0]}类，`);
+            }
+            if (userProfile.writing) {
+                parts.push(`写作习惯“${userProfile.writing}”，`);
+            }
+            if (userProfile.authors.length) {
+                parts.push(`欣赏${userProfile.authors.slice(0,2).join('、')}，`);
+            }
+            
+            // 浏览收藏信息
+            const historyTypes = [...new Set(userHistory.map(b=>b.type))];
+            const collectTypes = [...new Set(userCollect.map(b=>b.type))];
+            if (historyTypes.length) {
+                parts.push(`最近浏览包含${historyTypes.slice(0,2).join('、')}，`);
+            }
+            if (collectTypes.length) {
+                parts.push(`收藏夹有${collectTypes[0]}等，`);
+            }
+
+            // 结合参考书籍
+            const refTags = refBooks.flatMap(b => b.tags || []);
+            const uniqueTags = [...new Set(refTags)].filter(Boolean).slice(0, 5);
+            
+            let base = parts.join('') || '根据你的阅读基因，';
+            base = base.replace(/，$/, '。');
+            
+            let analysis = `${base} 我们为你生成了《${title}》。`;
+            analysis += ` 该创意融合了「${uniqueTags.join('、')}」等爆款标签，与你的兴趣高度契合。`;
+            
+            if (userProfile.writing) {
+                analysis += ` 结合你的写作习惯，建议在开篇快速抛出金手指，保持快节奏。`;
+            } else {
+                analysis += ` 这类作品在飞卢平台表现优异，参考书籍均获得高分。`;
+            }
+            
+            if (userHistory.length) {
+                analysis += ` 你最近浏览的《${userHistory[0].title}》也属于同类题材，说明你对系统流接受度高。`;
+            }
+            analysis += ' 左侧简介支持手动润色：改完后仍以你编辑的文本为准。';
+            return analysis;
+        }
+
+        function generateNovel() {
+            const typeSelect = document.getElementById('typeSelect');
+            const heatSelect = document.getElementById('heatSelect');
+            let type = typeSelect.value;
+            let heat = heatSelect.value;
+            
+            if (heat === 'personalized') {
+                if (userProfile.favoriteTypes && userProfile.favoriteTypes.length) type = userProfile.favoriteTypes[0];
+                if ((userProfile.personality || []).includes('脑洞大')) heat = 'rising';
+                else heat = 'high';
+            }
+            
+            let candidates = getFilteredCandidates();
+            
+            let refBooks = candidates.sort(()=>Math.random()-0.5).slice(0,3);
+            if (!refBooks.length) {
+                refBooks = [{
+                    title: '（书库暂空，请检查数据文件）', author: '', type: type === 'all' ? '' : type,
+                    allRead: 0, rate: 0, wordNum: 0, monthTicket: 0, allFlower: 0,
+                    tags: [], intro_snippet: ''
+                }];
+            }
+            const prefixes = ['开局', '觉醒', '绑定', '融合', '签到'];
+            const cores = ['SSS级', '神级', '无限', '万倍', '全球'];
+            const suffixes = ['系统', '天赋', '模板', '词条', '进化'];
+            const rand = arr => arr[Math.floor(Math.random()*arr.length)];
+            let title = `${rand(prefixes)}${rand(cores)}${rand(suffixes)}`;
+            if (userProfile.hobby) {
+                const hobbyWords = userProfile.hobby.split(/[，,、\s]+/).filter(w=>w.length<=4);
+                if (hobbyWords.length) title = `${hobbyWords[0]}：${title}`;
+            }
+            
+            let intro = buildRichIntro(title, type, heat, refBooks);
+            
+            const avgRate = (refBooks.reduce((s,b)=>s+Number(b.rate||0),0)/refBooks.length).toFixed(1);
+            const totalReadRef = refBooks.reduce((s,b)=>s+b.allRead,0);
+            
+            genTitle.innerText = title;
+            genType.innerHTML = `<i class="fas fa-tag"></i> ${type==='all'?'玄幻奇幻':type}`;
+            genReadRef.innerHTML = `<i class="fas fa-chart-line"></i> 参考阅读量: ${(totalReadRef/1e4).toFixed(0)}万`;
+            genRate.innerHTML = `<i class="fas fa-star"></i> 预估评分: ${avgRate}`;
+            lastGeneratedIntro = intro;
+            genIntroEl.value = intro;
+            
+            // 生成个性化分析
+            const analysis = generatePersonalizedAnalysis(title, type, refBooks);
+            analysisText.innerText = analysis;
+            
+            let refHtml = refBooks.map(b => `<div class="ref-item"><span>《${b.title}》</span><span>${(b.allRead/1e4).toFixed(0)}w · ${b.rate}</span></div>`).join('');
+            const archLabel = [userProfile.readingAge, userProfile.careerField, (userProfile.readingPlatforms||[])[0]].filter(Boolean).join(' · ') || '—';
+            refHtml += `<div class="ref-item"><span>档案: ${userProfile.favoriteTypes[0]||'未选'} · ${userProfile.personality[0]||'未填'} · ${archLabel}</span><span>个性化</span></div>`;
+            refList.innerHTML = refHtml;
+            updateRefBarChart(candidates, getFilterDescription());
+        }
+
+        document.getElementById('generateNovelBtn').addEventListener('click', generateNovel);
+        document.getElementById('regenerateBtn').addEventListener('click', generateNovel);
+        document.getElementById('saveIdeaBtn').addEventListener('click', ()=>{
+            showGenToast('✨ 已保存当前灵感（标题与简介以左侧文案为准，可继续编辑）');
+        });
+
+        generateNovel();
+        window.addEventListener('resize', ()=> miniChart?.resize());
+    })();
+</script>
+{% include 'includes/ai_assistant.html' with ai_page_name='灵感工坊' %}
+</body>
+</html>

@@ -1,0 +1,217 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>读者地域分布 · 3D | 语澜星潮</title>
+    <link rel="prefetch" href="{% url 'lead' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        :root {
+            --rg-bg0: #070b14;
+            --rg-bg1: #0f172a;
+            --rg-card: rgba(15, 23, 42, 0.72);
+            --rg-border: rgba(129, 140, 248, 0.35);
+            --rg-text: #e2e8f0;
+            --rg-muted: #94a3b8;
+            --rg-accent: #a5b4fc;
+            --rg-accent2: #6366f1;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            font-family: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            color: var(--rg-text);
+            background:
+                radial-gradient(ellipse 80% 50% at 50% -20%, rgba(99, 102, 241, 0.35), transparent 55%),
+                radial-gradient(ellipse 60% 40% at 100% 50%, rgba(14, 165, 233, 0.12), transparent 50%),
+                linear-gradient(180deg, var(--rg-bg0) 0%, var(--rg-bg1) 45%, #020617 100%);
+        }
+        .rg-top {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 20px;
+            background: rgba(7, 11, 20, 0.75);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid rgba(99, 102, 241, 0.2);
+        }
+        .rg-top a {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 999px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background 0.2s, transform 0.15s;
+        }
+        .rg-back-semantic {
+            justify-self: start;
+            color: #c7d2fe;
+            border: 1px solid rgba(129, 140, 248, 0.45);
+            background: rgba(30, 27, 75, 0.5);
+        }
+        .rg-back-semantic:hover { background: rgba(49, 46, 129, 0.65); color: #fff; }
+        .rg-back-lead {
+            justify-self: end;
+            color: #a7f3d0;
+            border: 1px solid rgba(52, 211, 153, 0.35);
+            background: rgba(6, 78, 59, 0.35);
+        }
+        .rg-back-lead:hover { background: rgba(6, 95, 70, 0.5); color: #fff; }
+        .rg-brand {
+            text-align: center;
+            font-size: clamp(0.85rem, 2vw, 1rem);
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: #e0e7ff;
+            text-shadow: 0 2px 20px rgba(99, 102, 241, 0.4);
+        }
+        .rg-main {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 96px 20px 48px;
+        }
+        .rg-hero {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+        .rg-hero h1 {
+            font-size: clamp(1.5rem, 4vw, 2rem);
+            font-weight: 800;
+            background: linear-gradient(125deg, #e0e7ff, #a5b4fc, #38bdf8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 10px;
+        }
+        .rg-hero .rg-lead {
+            color: var(--rg-muted);
+            font-size: 0.95rem;
+            line-height: 1.65;
+            max-width: 52ch;
+            margin: 0 auto 18px;
+        }
+        .rg-hints {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px 16px;
+            list-style: none;
+            font-size: 0.82rem;
+            color: #cbd5e1;
+        }
+        .rg-hints li {
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(30, 41, 59, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        .rg-hints li i { color: var(--rg-accent2); margin-right: 6px; }
+        .rg-card {
+            border-radius: 20px;
+            border: 1px solid var(--rg-border);
+            background: var(--rg-card);
+            box-shadow:
+                0 4px 6px rgba(0, 0, 0, 0.15),
+                0 0 0 1px rgba(255, 255, 255, 0.04) inset,
+                0 24px 80px -20px rgba(79, 70, 229, 0.25);
+            overflow: hidden;
+        }
+        .rg-chart {
+            width: 100%;
+            height: min(68vh, 640px);
+            min-height: 420px;
+            background:
+                radial-gradient(ellipse 100% 80% at 50% 0%, rgba(30, 27, 75, 0.5), transparent 55%),
+                radial-gradient(ellipse 80% 60% at 50% 100%, #020617, #0a0f1a);
+        }
+        .rg-detail {
+            padding: 16px 22px 20px;
+            border-top: 1px solid rgba(99, 102, 241, 0.15);
+            background: rgba(2, 6, 23, 0.45);
+        }
+        .rg-detail-label {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: var(--rg-muted);
+            margin-bottom: 6px;
+        }
+        .rg-detail-text {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: #f1f5f9;
+            line-height: 1.5;
+        }
+        .rg-detail-text .pct {
+            color: #a5b4fc;
+            font-variant-numeric: tabular-nums;
+        }
+        .rg-foot {
+            margin-top: 28px;
+            text-align: center;
+            font-size: 0.78rem;
+            color: var(--rg-muted);
+            line-height: 1.7;
+        }
+        .rg-foot a { color: var(--rg-accent); }
+        @media (max-width: 640px) {
+            .rg-top { grid-template-columns: 1fr; justify-items: stretch; }
+            .rg-back-semantic, .rg-back-lead { justify-self: stretch; justify-content: center; }
+            .rg-brand { order: -1; }
+            .rg-hints { flex-direction: column; align-items: stretch; }
+        }
+    </style>
+</head>
+<body>
+    <header class="rg-top">
+        <a href="{% url 'first_page_semantic' %}" class="rg-back-semantic"><i class="fas fa-water"></i> 返回语澜星潮</a>
+        <div class="rg-brand"><i class="fas fa-globe-asia" style="opacity:.9;"></i> 读者地域 · 三维视图</div>
+        <a href="{% url 'lead' %}" class="rg-back-lead"><i class="fas fa-compass"></i> 导航中心</a>
+    </header>
+
+    <main class="rg-main">
+        <section class="rg-hero">
+            <h1>读者地域分布</h1>
+            <p class="rg-lead" id="rgHeroNote">依据国家统计局第七次全国人口普查分省人口，换算为各省占全国比重，作为读者潜在地域结构的参考示意（非本平台实时用户数据）。</p>
+            <ul class="rg-hints">
+                <li><i class="fas fa-hand-pointer"></i>左键拖动：旋转视角、换角度观察</li>
+                <li><i class="fas fa-arrows-alt"></i>右键拖动：平移地图</li>
+                <li><i class="fas fa-search-plus"></i>滚轮：缩放远近</li>
+            </ul>
+        </section>
+
+        <div class="rg-card">
+            <div id="readerGeoChart" class="rg-chart" role="img" aria-label="中国地图三维地域分布"></div>
+            <div class="rg-detail">
+                <div class="rg-detail-label">当前选中</div>
+                <p class="rg-detail-text" id="rgDetailText">在地图上移动鼠标或点击某一省份，查看读者占比。</p>
+            </div>
+        </div>
+
+        <p class="rg-foot">
+            地图边界 GeoJSON：阿里云 DataV ·
+            <a id="rgSourceLink" href="https://www.stats.gov.cn/zt_18555/zdtjgz/zgrkpc/dqcrkpc/ggl/202302/t20230215_1903999.html" target="_blank" rel="noopener noreferrer">人口数据来源：国家统计局 七人普公报（第三号）</a>
+        </p>
+    </main>
+
+    <script src="{% static 'js/echarts.min.js' %}"></script>
+    <script src="{% static 'js/echarts-gl.min.js' %}"></script>
+    <script>
+        window.READER_GEO_MAP = {{ reader_geo_json|safe }};
+        window.READER_GEO_MAP_JSON_URL = "{% static 'map/china.json' %}";
+    </script>
+    <script src="{% static 'js/reader-geo-page.js' %}"></script>
+    {% include 'includes/ai_assistant.html' with ai_page_name='读者地域分布' %}
+</body>
+</html>

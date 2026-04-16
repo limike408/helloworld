@@ -1,0 +1,97 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Microsoft YaHei', Arial, sans-serif; background: #0a0e27; color: #fff; }
+ul, li { list-style: none; }
+a { text-decoration: none; color: inherit; }
+.clearfix::after { content: ''; display: block; clear: both; }
+.fl { float: left; }
+.fr { float: right; }
+.root-wrap { width: 100vw; height: 100vh; overflow: hidden; position: relative; }
+
+/* Nav */
+.nav { position: fixed; top: 20px; right: 20px; z-index: 1000; }
+.drop-down { position: relative; }
+.drop-down > a { display: inline-block; padding: 8px 16px; background: rgba(0,150,255,0.2); border: 1px solid rgba(0,150,255,0.4); border-radius: 4px; color: #4FC3F7; font-size: 14px; cursor: pointer; }
+.drop-down-content { display: none; position: absolute; top: 100%; right: 0; background: rgba(10,20,60,0.95); border: 1px solid rgba(0,150,255,0.3); border-radius: 4px; min-width: 120px; overflow: hidden; }
+.drop-down:hover .drop-down-content { display: block; }
+.drop-down-content li a { display: block; padding: 10px 16px; color: #ccc; font-size: 13px; transition: background 0.2s; }
+.drop-down-content li a:hover { background: rgba(0,150,255,0.15); color: #4FC3F7; }
+
+/* First screen */
+.first-screen { background: linear-gradient(135deg, #0a0e27 0%, #1a1f4e 50%, #0d1535 100%); }
+.first-screen header { height: 80px; display: flex; align-items: center; padding: 0 30px; position: relative; border-bottom: 1px solid rgba(0,150,255,0.15); }
+.first-screen header img:first-child { height: 50px; }
+.gifImg { margin-left: 20px; }
+.month-tip { font-size: 13px; color: rgba(255,255,255,0.5); }
+.title_img { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); }
+.title_img img { height: 40px; opacity: 0.4; }
+
+/* Main grid */
+.main { display: flex; height: calc(100vh - 80px); padding: 15px; gap: 15px; }
+.main > .aside-left { width: 22%; display: flex; flex-direction: column; gap: 15px; }
+.main > .middle-map { width: 42%; }
+.main > .aside-right { width: 36%; display: flex; flex-direction: column; gap: 15px; }
+
+/* Card */
+.card { background: rgba(255,255,255,0.03); border: 1px solid rgba(0,150,255,0.12); border-radius: 8px; padding: 15px; height: 100%; }
+.card h3 { font-size: 15px; color: #4FC3F7; border-left: 3px solid #4FC3F7; padding-left: 10px; margin-bottom: 10px; font-weight: normal; }
+
+/* Left panels */
+.left-top { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+.left-bottom { height: 280px; }
+
+.tit { font-size: 12px; color: rgba(255,255,255,0.5); padding: 6px 0; border-bottom: 1px solid rgba(0,150,255,0.1); margin-bottom: 5px; }
+.tit span { display: block; float: left; text-align: center; }
+.tit .ranking { width: 15%; }
+.tit .name { width: 38%; text-align: left; }
+.tit .company { width: 27%; text-align: left; }
+.tit .hot { width: 20%; }
+.con-wrap { flex: 1; overflow: hidden; position: relative; }
+.over-wrap { height: 100%; overflow: hidden; }
+.con { height: 100%; }
+
+.con li { padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.04); cursor: pointer; transition: background 0.2s; }
+.con li:hover, .con li.active { background: rgba(0,150,255,0.08); }
+.con li.active .book-show { display: block; }
+.book-rank .ranking { width: 15%; text-align: center; font-size: 14px; font-weight: bold; color: #4FC3F7; }
+.book-rank .name { width: 38%; font-size: 12px; color: rgba(255,255,255,0.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.book-rank .company { width: 27%; font-size: 11px; color: rgba(255,255,255,0.4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.book-rank .hot { width: 20%; font-size: 12px; color: #FFA726; text-align: right; padding-right: 5px; }
+.book-show { display: none; padding-top: 8px; }
+.img-box { width: 60px; height: 80px; background: rgba(255,255,255,0.05); border-radius: 4px; margin-right: 8px; overflow: hidden; }
+.img-box img { width: 100%; height: 100%; object-fit: cover; }
+.content { flex: 1; font-size: 11px; color: rgba(255,255,255,0.6); line-height: 1.8; }
+.content span { color: rgba(255,255,255,0.4); }
+
+/* Publisher list */
+.con li .book-rank .ranking { width: 15%; }
+.con li .book-rank .short { width: 55%; font-size: 12px; }
+.con li .book-rank .hot { width: 30%; }
+
+/* Map */
+.map-wrap { background: rgba(255,255,255,0.02); border: 1px solid rgba(0,150,255,0.12); border-radius: 8px; padding: 15px; height: 100%; position: relative; }
+.map-wrap h3 { display: flex; gap: 20px; margin-bottom: 5px; }
+.map-wrap h3 dl { margin: 0; }
+.map-wrap h3 dt { font-size: 11px; color: rgba(255,255,255,0.4); }
+.map-wrap h3 dd { font-size: 22px; color: #4FC3F7; font-weight: bold; }
+.title-map { font-size: 12px; color: rgba(255,255,255,0.3); display: block; margin-bottom: 8px; }
+#map { width: 100%; height: calc(100% - 70px); }
+
+/* Right panels */
+.pie { display: flex; gap: 10px; height: 220px; }
+.pie1, .pie2 { flex: 1; background: rgba(255,255,255,0.03); border: 1px solid rgba(0,150,255,0.12); border-radius: 8px; padding: 10px; }
+.pie h3, .area-rank h3, .trend h3 { font-size: 13px; color: #4FC3F7; border-left: 3px solid #4FC3F7; padding-left: 8px; margin-bottom: 8px; font-weight: normal; }
+#pie1, #pie2 { height: calc(100% - 30px); }
+.area-rank { flex: 1; background: rgba(255,255,255,0.03); border: 1px solid rgba(0,150,255,0.12); border-radius: 8px; padding: 10px; overflow: hidden; }
+.area-rank .con { height: calc(100% - 35px); overflow: hidden; }
+.area-rank li { display: flex; align-items: center; padding: 5px 0; font-size: 12px; }
+.area-rank .num { width: 18px; color: #4FC3F7; font-weight: bold; flex-shrink: 0; }
+.area-rank .city-name { width: 55px; color: rgba(255,255,255,0.7); flex-shrink: 0; }
+.area-rank .bar { flex: 1; height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; margin: 0 8px; overflow: hidden; }
+.area-rank .bar-in { display: block; height: 100%; background: linear-gradient(90deg, #4FC3F7, #29B6F6); border-radius: 3px; }
+.area-rank .rank-value { width: 60px; color: #FFA726; text-align: right; flex-shrink: 0; }
+.trend { height: 220px; background: rgba(255,255,255,0.03); border: 1px solid rgba(0,150,255,0.12); border-radius: 8px; padding: 10px; }
+#trendBar1 { height: calc(100% - 35px); }
+
+/* Bottom decoration */
+.main-bottom { position: absolute; bottom: 0; left: 0; right: 0; height: 50px; display: flex; justify-content: space-around; align-items: center; pointer-events: none; }
+.line1, .line2, .line3 { width: 30%; height: 1px; background: linear-gradient(90deg, transparent, rgba(0,150,255,0.3), transparent); }

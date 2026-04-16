@@ -1,0 +1,1534 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="prefetch" href="{% url 'lead' %}">
+    <title>个人中心 · 小说智析</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="{% static 'js/echarts.min.js' %}"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter','Segoe UI','PingFang SC','Microsoft YaHei',sans-serif; }
+        
+        :root {
+            --primary: #2c9ab3;
+            --primary-light: #63D4D4;
+            --primary-dark: #1f6e8c;
+            --bg-gradient: linear-gradient(135deg, #e8f4fa 0%, #d4eaf3 100%);
+            --card-bg: rgba(255,255,255,0.85);
+            --border-color: rgba(99,212,212,0.3);
+            --text-primary: #1f6e8c;
+            --text-secondary: #5b8c9e;
+            --shadow: 0 8px 24px rgba(0,30,40,0.08);
+        }
+        
+        body {
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        .back-to-lead-fixed {
+            position: fixed;
+            top: 14px;
+            left: 14px;
+            z-index: 10050;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-radius: 999px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow);
+            transition: transform 0.2s, border-color 0.2s;
+        }
+        .back-to-lead-fixed:hover {
+            transform: translateY(-1px);
+            border-color: var(--primary-light);
+        }
+        
+        .container { max-width: 1200px; margin: 0 auto; }
+        
+        /* 顶部导航：中间标题区居中，右侧链接仍在最右 */
+        .top-nav {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 24px;
+            padding: 16px 24px;
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+        }
+        
+        .nav-left {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            grid-column: 2;
+            text-align: center;
+            flex-wrap: wrap;
+        }
+        .nav-right { grid-column: 3; justify-self: end; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+        .nav-logo {
+            font-size: 1.4rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .nav-title { color: var(--text-secondary); font-size: 0.9rem; }
+        
+        .nav-btn {
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            background: white;
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .nav-btn:hover { background: var(--primary-light); color: white; border-color: var(--primary-light); }
+        
+        /* 主网格布局 */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 24px;
+        }
+        
+        @media (max-width: 900px) {
+            .main-grid { grid-template-columns: 1fr; }
+        }
+        
+        /* 侧边栏 - 用户信息 */
+        .sidebar {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 28px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            text-align: center;
+            height: fit-content;
+            position: sticky;
+            top: 24px;
+        }
+        
+        .avatar-section { margin-bottom: 20px; }
+        
+        .avatar-wrapper {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 16px;
+        }
+        
+        .avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-light), var(--primary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            color: white;
+            font-weight: 600;
+            box-shadow: 0 8px 20px rgba(44,154,179,0.3);
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        
+        .avatar-to-profile { display: block; text-decoration: none; color: inherit; }
+        .avatar:hover { transform: scale(1.05); }
+        .avatar.has-img {
+            padding: 0;
+            overflow: hidden;
+            font-size: 0;
+            background: #e8f4fa;
+        }
+        .avatar.has-img img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+            display: block;
+        }
+        
+        .avatar-edit {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 32px;
+            height: 32px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            cursor: pointer;
+            color: var(--primary);
+            font-size: 0.8rem;
+        }
+        
+        .username {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+        
+        .user-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: linear-gradient(135deg, var(--primary-light), var(--primary));
+            color: white;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        
+        /* 用户统计 */
+        .user-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: 24px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border-color);
+        }
+        
+        .stat-item {
+            padding: 12px;
+            background: #f0f9fd;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .stat-item:hover { background: #e2f2f7; transform: translateY(-2px); }
+        
+        .stat-value { font-size: 1.5rem; font-weight: 700; color: var(--primary); }
+        .stat-label { font-size: 0.75rem; color: var(--text-secondary); margin-top: 4px; }
+        
+        /* 内容区域 */
+        .content-area { display: flex; flex-direction: column; gap: 20px; }
+        
+        /* 标签切换 */
+        .tab-nav {
+            display: flex;
+            gap: 8px;
+            background: var(--card-bg);
+            padding: 12px 16px;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            overflow-x: auto;
+        }
+        
+        .tab-btn {
+            padding: 10px 20px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: all 0.3s;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .tab-btn:hover { background: rgba(99,212,212,0.2); }
+        
+        .tab-btn.active {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+        }
+        
+        /* 内容卡片 */
+        .content-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            min-height: 400px;
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .card-actions { display: flex; gap: 10px; }
+        
+        .action-btn {
+            padding: 6px 14px;
+            border: 1px solid var(--border-color);
+            background: white;
+            color: var(--text-primary);
+            border-radius: 8px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .action-btn:hover { background: var(--primary-light); color: white; border-color: var(--primary-light); }
+        
+        .action-btn.danger:hover { background: #e8a87c; border-color: #e8a87c; }
+        
+        /* 记录列表 */
+        .record-list { display: flex; flex-direction: column; gap: 12px; }
+        
+        .record-item {
+            display: flex;
+            align-items: center;
+            padding: 14px;
+            background: #f8fcfe;
+            border-radius: 12px;
+            border: 1px solid transparent;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .record-item:hover {
+            background: white;
+            border-color: var(--primary-light);
+            transform: translateX(4px);
+        }
+        /* 个人中心：收藏 / 浏览记录仅展示，整行不可跳转 */
+        .record-item.record-item--display-only {
+            cursor: default;
+        }
+        .record-item.record-item--display-only:hover {
+            transform: none;
+            border-color: rgba(99, 212, 212, 0.2);
+            background: #f4fbfd;
+        }
+        
+        .record-cover {
+            width: 56px;
+            height: 76px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #d4eaf3, #c5e1ed);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+            font-size: 1.5rem;
+            flex-shrink: 0;
+            overflow: hidden;
+            position: relative;
+        }
+        .record-cover--img {
+            padding: 0;
+            background: #e8f4fa;
+        }
+        .record-cover--img .record-cover-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .record-cover--img .record-cover-fallback {
+            display: none;
+            position: absolute;
+            inset: 0;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #d4eaf3, #c5e1ed);
+        }
+        .record-cover--img.record-cover--fail .record-cover-fallback {
+            display: flex;
+        }
+        
+        .record-info { flex: 1; margin-left: 14px; overflow: hidden; }
+        
+        .record-title {
+            font-weight: 600;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 4px;
+        }
+        
+        .record-meta {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            display: flex;
+            gap: 12px;
+        }
+        
+        .record-actions {
+            display: flex;
+            gap: 8px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .record-item:hover .record-actions { opacity: 1; }
+        
+        .icon-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: white;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+        
+        .icon-btn:hover { color: var(--primary); border-color: var(--primary); }
+        .icon-btn.danger:hover { color: #e8a87c; border-color: #e8a87c; }
+        
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+        
+        .empty-state i { font-size: 3rem; margin-bottom: 16px; opacity: 0.5; }
+        
+        /* 表单样式 */
+        .form-section { padding: 0 20px; }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            font-size: 0.95rem;
+            color: var(--text-primary);
+            background: #f8fcfe;
+            transition: all 0.3s;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary-light);
+            background: white;
+        }
+        
+        .form-input:disabled {
+            background: #eef5fc;
+            color: var(--text-secondary);
+            cursor: not-allowed;
+        }
+        
+        .password-wrapper { position: relative; }
+        
+        .password-toggle {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+        
+        .save-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+        
+        .save-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(44,154,179,0.3);
+        }
+        
+        /* 动画 */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .content-card { animation: fadeInUp 0.5s ease; }
+        
+        /* 加载动画 */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+        }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--border-color);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Toast 提示 */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            padding: 14px 28px;
+            background: var(--primary);
+            color: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+            font-weight: 500;
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 1000;
+        }
+        
+        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+        
+        .toast.error { background: #e8a87c; }
+        .toast.success { background: #63D4D4; }
+        
+        /* 反馈问卷弹层 */
+        .feedback-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 10040;
+            background: rgba(15, 45, 55, 0.45);
+            backdrop-filter: blur(4px);
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+        }
+        .feedback-overlay.open { display: flex; }
+        .feedback-modal {
+            width: 100%;
+            max-width: 720px;
+            max-height: min(90vh, 900px);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            background: var(--card-bg);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 20px 60px rgba(0, 40, 60, 0.2);
+        }
+        .feedback-modal-header {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 22px;
+            border-bottom: 1px solid var(--border-color);
+            background: linear-gradient(135deg, rgba(99,212,212,0.12), rgba(255,255,255,0.9));
+        }
+        .feedback-modal-header h2 {
+            font-size: 1.15rem;
+            color: var(--text-primary);
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .feedback-close {
+            width: 40px;
+            height: 40px;
+            border: none;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.8);
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: background 0.2s, color 0.2s;
+        }
+        .feedback-close:hover { background: var(--primary-light); color: white; }
+        .feedback-modal-body {
+            overflow-y: auto;
+            padding: 20px 22px 28px;
+            flex: 1;
+        }
+        .feedback-section-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--primary-dark);
+            margin: 24px 0 14px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid rgba(99,212,212,0.35);
+        }
+        .feedback-section-title:first-child { margin-top: 0; }
+        .feedback-q { margin-bottom: 22px; }
+        .feedback-q-title {
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+        .feedback-options { display: flex; flex-direction: column; gap: 10px; }
+        .feedback-option {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+            line-height: 1.55;
+            cursor: pointer;
+        }
+        .feedback-option input { margin-top: 4px; flex-shrink: 0; accent-color: var(--primary); }
+        .feedback-inline-input {
+            flex: 1;
+            min-width: 0;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 0.85rem;
+        }
+        .feedback-textarea {
+            width: 100%;
+            min-height: 88px;
+            padding: 12px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            font-size: 0.88rem;
+            resize: vertical;
+            font-family: inherit;
+        }
+        .feedback-radio-row { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+        .feedback-radio-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.88rem; color: var(--text-secondary); }
+        .feedback-actions {
+            margin-top: 28px;
+            padding-top: 18px;
+            border-top: 1px solid var(--border-color);
+            text-align: center;
+        }
+        .feedback-submit-btn {
+            padding: 14px 48px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .feedback-submit-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(44,154,179,0.35);
+        }
+        .feedback-submit-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+        .feedback-thanks {
+            margin-top: 12px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+        .feedback-side-wrap { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-color); }
+        .feedback-side-btn {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 14px;
+            border: 1px dashed var(--primary-light);
+            background: rgba(99,212,212,0.08);
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background 0.2s, border-color 0.2s;
+        }
+        .feedback-side-btn:hover { background: rgba(99,212,212,0.18); border-color: var(--primary); }
+    </style>
+</head>
+<body>
+    <form id="csrfForm" style="display:none" aria-hidden="true">{% csrf_token %}</form>
+    <a href="/myApp/lead/" class="back-to-lead-fixed" title="返回导航中心"><i class="fas fa-compass"></i> 返回首页</a>
+    <div class="container">
+        <!-- 顶部导航 -->
+        <div class="top-nav">
+            <div class="nav-left">
+                <span class="nav-logo"><i class="fas fa-book-open"></i> 小说智析</span>
+                <span class="nav-title">| 个人中心</span>
+            </div>
+            <div class="nav-right">
+                <button type="button" class="nav-btn" onclick="openFeedbackModal()"><i class="fas fa-comment-dots"></i> 您的反馈</button>
+                <a href="{% url 'logOut' %}" class="nav-btn"><i class="fas fa-sign-out-alt"></i> 退出</a>
+            </div>
+        </div>
+        
+        <!-- 主网格 -->
+        <div class="main-grid">
+            <!-- 侧边栏 -->
+            <div class="sidebar">
+                <div class="avatar-section">
+                    <div class="avatar-wrapper">
+                        <a href="{% url 'fourthPage' %}" class="avatar-to-profile" title="个人中心">
+                        <div class="avatar{% if user_has_custom_avatar %} has-img{% endif %}" id="userAvatar">
+                            {% if user_has_custom_avatar %}
+                            <img src="{{ user_avatar }}" alt="" id="userAvatarImg">
+                            {% else %}
+                            {{ username|default:"U"|slice:":1"|upper }}
+                            {% endif %}
+                        </div>
+                        </a>
+                        <div class="avatar-edit" title="更换头像" onclick="document.getElementById('avatarFileInput').click()"><i class="fas fa-camera"></i></div>
+                    </div>
+                    <input type="file" id="avatarFileInput" accept="image/jpeg,image/png,image/gif,image/webp" style="display:none" onchange="onAvatarFileSelected(this)">
+                    <div class="username">{{ username|default:"未登录" }}</div>
+                    <span class="user-badge"><i class="fas fa-certificate"></i> VIP 会员</span>
+                </div>
+                
+                <div class="user-stats">
+                    <div class="stat-item" onclick="switchTab('collections')">
+                        <div class="stat-value" id="collectCount">0</div>
+                        <div class="stat-label">收藏数量</div>
+                    </div>
+                    <div class="stat-item" onclick="switchTab('history')">
+                        <div class="stat-value" id="historyCount">0</div>
+                        <div class="stat-label">浏览记录</div>
+                    </div>
+                </div>
+                <div class="feedback-side-wrap">
+                    <button type="button" class="feedback-side-btn" onclick="openFeedbackModal()">
+                        <i class="fas fa-poll-h"></i> 您的反馈
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 内容区域 -->
+            <div class="content-area">
+                <!-- 标签导航 -->
+                <div class="tab-nav">
+                    <button class="tab-btn active" data-tab="profile" onclick="switchTab('profile')">
+                        <i class="fas fa-user"></i> 个人资料
+                    </button>
+                    <button class="tab-btn" data-tab="collections" onclick="switchTab('collections')">
+                        <i class="fas fa-heart"></i> 收藏记录
+                    </button>
+                    <button class="tab-btn" data-tab="history" onclick="switchTab('history')">
+                        <i class="fas fa-history"></i> 浏览记录
+                    </button>
+                    <button class="tab-btn" data-tab="security" onclick="switchTab('security')">
+                        <i class="fas fa-shield-alt"></i> 账号安全
+                    </button>
+                </div>
+                
+                <!-- 个人资料 -->
+                <div class="content-card" id="tab-profile">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fas fa-user-circle"></i> 个人资料</h3>
+                        <div class="card-actions">
+                            <button class="action-btn" onclick="enableEdit()"><i class="fas fa-edit"></i> 编辑</button>
+                        </div>
+                    </div>
+                    <div class="form-section">
+                        <div class="form-group">
+                            <label class="form-label">用户名</label>
+                            <input type="text" class="form-input" id="username" value="{{ username|default:'' }}" disabled>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">昵称</label>
+                            <input type="text" class="form-input" id="nickname" value="{{ nickname|default:username|default:'' }}" placeholder="请输入昵称">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">邮箱</label>
+                            <input type="email" class="form-input" id="email" value="{{ email|default:'' }}" placeholder="请输入邮箱">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">注册时间</label>
+                            <input type="text" class="form-input" value="{{ register_time|default:'2024-01-01' }}" disabled>
+                        </div>
+                        <button class="save-btn" onclick="saveProfile()"><i class="fas fa-save"></i> 保存修改</button>
+                    </div>
+                </div>
+                
+                <!-- 收藏记录 -->
+                <div class="content-card" id="tab-collections" style="display: none;">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fas fa-heart"></i> 我的收藏</h3>
+                        <div class="card-actions">
+                            <button class="action-btn" onclick="refreshCollections()"><i class="fas fa-sync-alt"></i> 刷新</button>
+                            <button class="action-btn danger" onclick="clearAllCollections()"><i class="fas fa-trash-alt"></i> 清空</button>
+                        </div>
+                    </div>
+                    <div class="record-list" id="collectionsList">
+                        <div class="loading"><div class="spinner"></div></div>
+                    </div>
+                </div>
+                
+                <!-- 浏览记录 -->
+                <div class="content-card" id="tab-history" style="display: none;">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fas fa-history"></i> 浏览记录</h3>
+                        <div class="card-actions">
+                            <button class="action-btn" onclick="refreshHistory()"><i class="fas fa-sync-alt"></i> 刷新</button>
+                            <button class="action-btn danger" onclick="clearAllHistory()"><i class="fas fa-trash-alt"></i> 清空</button>
+                        </div>
+                    </div>
+                    <div class="record-list" id="historyList">
+                        <div class="loading"><div class="spinner"></div></div>
+                    </div>
+                </div>
+                
+                <!-- 账号安全 -->
+                <div class="content-card" id="tab-security" style="display: none;">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fas fa-shield-alt"></i> 账号安全</h3>
+                    </div>
+                    <div class="form-section">
+                        <div class="form-group">
+                            <label class="form-label">当前密码</label>
+                            <div class="password-wrapper">
+                                <input type="password" class="form-input" id="currentPassword" placeholder="请输入当前密码">
+                                <i class="fas fa-eye password-toggle" onclick="togglePassword('currentPassword')"></i>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">新密码</label>
+                            <div class="password-wrapper">
+                                <input type="password" class="form-input" id="newPassword" placeholder="请输入新密码">
+                                <i class="fas fa-eye password-toggle" onclick="togglePassword('newPassword')"></i>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">确认新密码</label>
+                            <div class="password-wrapper">
+                                <input type="password" class="form-input" id="confirmPassword" placeholder="请再次输入新密码">
+                                <i class="fas fa-eye password-toggle" onclick="togglePassword('confirmPassword')"></i>
+                            </div>
+                        </div>
+                        <button class="save-btn" onclick="changePassword()"><i class="fas fa-lock"></i> 修改密码</button>
+                        
+                        <div style="margin-top: 30px; padding: 20px; background: #f0f9fd; border-radius: 12px;">
+                            <h4 style="color: var(--text-primary); margin-bottom: 12px;"><i class="fas fa-info-circle"></i> 安全提示</h4>
+                            <ul style="color: var(--text-secondary); font-size: 0.85rem; line-height: 1.8; padding-left: 20px;">
+                                <li>密码长度至少 6 位字符</li>
+                                <li>建议使用字母、数字组合</li>
+                                <li>定期更换密码可以提高账户安全性</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="feedback-overlay" id="feedbackOverlay" onclick="if(event.target===this) closeFeedbackModal()">
+        <div class="feedback-modal" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle" onclick="event.stopPropagation()">
+            <div class="feedback-modal-header">
+                <h2 id="feedbackTitle"><i class="fas fa-clipboard-list"></i> 用户反馈问卷</h2>
+                <button type="button" class="feedback-close" onclick="closeFeedbackModal()" aria-label="关闭"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="feedback-modal-body" id="feedbackModalBody">
+                <p style="font-size:0.88rem;color:var(--text-secondary);margin-bottom:16px;line-height:1.6;">感谢您使用小说智析。本问卷用于了解您对小说分析功能的需求与使用体验，选项将用于改进产品（开放题为选填）。</p>
+                
+                <div class="feedback-section-title">三、对小说分析的需求与兴趣</div>
+                
+                <div class="feedback-q">
+                    <div class="feedback-q-title">7. 您访问本网站的主要目的（多选）：</div>
+                    <div class="feedback-options">
+                        <label class="feedback-option"><input type="checkbox" name="fb_q7" value="快速了解一本小说的整体结构（如章节情绪曲线、剧情节奏）"><span>快速了解一本小说的整体结构（如章节情绪曲线、剧情节奏）</span></label>
+                        <label class="feedback-option"><input type="checkbox" name="fb_q7" value="分析人物关系网络"><span>分析人物关系网络</span></label>
+                        <label class="feedback-option"><input type="checkbox" name="fb_q7" value="查看高频词汇、关键词云或情感倾向"><span>查看高频词汇、关键词云或情感倾向</span></label>
+                        <label class="feedback-option"><input type="checkbox" name="fb_q7" value="对比多本小说的叙事特征"><span>对比多本小说的叙事特征</span></label>
+                        <label class="feedback-option"><input type="checkbox" name="fb_q7" value="为自己的创作寻找灵感或参考"><span>为自己的创作寻找灵感或参考</span></label>
+                        <label class="feedback-option"><input type="checkbox" name="fb_q7" value="学术研究（如计算叙事学、数字人文）"><span>学术研究（如计算叙事学、数字人文）</span></label>
+                        <label class="feedback-option" style="flex-wrap:wrap;"><input type="checkbox" name="fb_q7" value="其他"><span>其他（请注明）</span><input type="text" class="feedback-inline-input" id="fb_q7_other_text" placeholder="选填"></label>
+                    </div>
+                </div>
+                
+                <div class="feedback-q">
+                    <div class="feedback-q-title">8. 您认为最有用的小说分析维度是（限选 3 项）：</div>
+                    <div class="feedback-options">
+                        <label class="feedback-option"><input type="checkbox" name="fb_q8" value="情感/情绪曲线（积极/消极变化）"><span>情感/情绪曲线（积极/消极变化）</span></label>
+                        <label class="feedback-option"><input type="checkbox" name="fb_q8" value="人物出场频率及关系图"><span>人物出场频率及关系图</span></label>
+                        <label class="feedback-option"><input type="checkbox" name="fb_q8" value="章节长度分布与节奏"><span>章节长度分布与节奏</span></label>
+                        <label class="feedback-option"><input type="checkbox" name="fb_q8" value="关键词与主题演变"><span>关键词与主题演变</span></label>
+                        <label class="feedback-option"><input type="checkbox" name="fb_q8" value="对话密度统计"><span>对话密度统计</span></label>
+                        <label class="feedback-option"><input type="checkbox" name="fb_q8" value="场景（地点）切换频率"><span>场景（地点）切换频率</span></label>
+                        <label class="feedback-option"><input type="checkbox" name="fb_q8" value="叙事视角（第一/第三人称）"><span>叙事视角（第一/第三人称）</span></label>
+                        <label class="feedback-option"><input type="checkbox" name="fb_q8" value="时间线 / 倒叙插叙识别"><span>时间线 / 倒叙插叙识别</span></label>
+                    </div>
+                </div>
+                
+                <div class="feedback-q">
+                    <div class="feedback-q-title">9. 对于可视化呈现方式，您更喜欢（多选）：</div>
+                    <div class="feedback-options">
+                        <label class="feedback-option"><input type="checkbox" name="fb_q9" value="折线图（如情绪变化）"><span>折线图（如情绪变化）</span></label>
+                        <label class="feedback-option"><input type="checkbox" name="fb_q9" value="网络图（如人物关系）"><span>网络图（如人物关系）</span></label>
+                        <label class="feedback-option"><input type="checkbox" name="fb_q9" value="词云图"><span>词云图</span></label>
+                        <label class="feedback-option"><input type="checkbox" name="fb_q9" value="热力图（如章节-词频矩阵）"><span>热力图（如章节-词频矩阵）</span></label>
+                        <label class="feedback-option"><input type="checkbox" name="fb_q9" value="桑基图（如情节流向）"><span>桑基图（如情节流向）</span></label>
+                        <label class="feedback-option"><input type="checkbox" name="fb_q9" value="时序散点图"><span>时序散点图</span></label>
+                    </div>
+                </div>
+                
+                <div class="feedback-section-title">四、网站使用体验与建议</div>
+                
+                <div class="feedback-q">
+                    <div class="feedback-q-title">10. 您使用本网站的频率：</div>
+                    <div class="feedback-radio-row">
+                        <label><input type="radio" name="fb_q10" value="每天多次">每天多次</label>
+                        <label><input type="radio" name="fb_q10" value="每天1次">每天1次</label>
+                        <label><input type="radio" name="fb_q10" value="每周几次">每周几次</label>
+                        <label><input type="radio" name="fb_q10" value="偶尔，需要时使用">偶尔，需要时使用</label>
+                        <label><input type="radio" name="fb_q10" value="第一次使用">第一次使用</label>
+                    </div>
+                </div>
+                
+                <div class="feedback-q">
+                    <div class="feedback-q-title">11. 您通常通过什么方式输入小说文本？（多选）</div>
+                    <div class="feedback-options">
+                        <label class="feedback-option"><input type="checkbox" name="fb_q11" value="粘贴纯文本"><span>粘贴纯文本</span></label>
+                        <label class="feedback-option"><input type="checkbox" name="fb_q11" value="上传 txt / epub 文件"><span>上传 txt / epub 文件</span></label>
+                        <label class="feedback-option"><input type="checkbox" name="fb_q11" value="提供网页链接（如小说章节URL）"><span>提供网页链接（如小说章节URL）</span></label>
+                        <label class="feedback-option"><input type="checkbox" name="fb_q11" value="从已有书库中选择示例小说"><span>从已有书库中选择示例小说</span></label>
+                    </div>
+                </div>
+                
+                <div class="feedback-q">
+                    <div class="feedback-q-title">12. 您对当前网站的可视化交互性是否满意？</div>
+                    <div class="feedback-radio-row">
+                        <label><input type="radio" name="fb_q12" value="非常满意">非常满意</label>
+                        <label><input type="radio" name="fb_q12" value="满意">满意</label>
+                        <label><input type="radio" name="fb_q12" value="一般">一般</label>
+                        <label><input type="radio" name="fb_q12" value="不满意" id="fb_q12_unsat">不满意</label>
+                    </div>
+                    <div id="fb_q12_reason_wrap" style="display:none;margin-top:12px;">
+                        <label class="feedback-q-title" style="font-weight:500;">不满意请说明原因（选填）</label>
+                        <input type="text" class="feedback-inline-input" id="fb_q12_reason" style="width:100%;" placeholder="请简要说明">
+                    </div>
+                </div>
+                
+                <div class="feedback-q">
+                    <div class="feedback-q-title">13. 您是否希望增加以下高级功能？（多选）</div>
+                    <div class="feedback-options">
+                        <label class="feedback-option"><input type="checkbox" name="fb_q13" value="跨小说对比分析（最多5本）"><span>跨小说对比分析（最多5本）</span></label>
+                        <label class="feedback-option"><input type="checkbox" name="fb_q13" value="自动提取关键情节转折点"><span>自动提取关键情节转折点</span></label>
+                        <label class="feedback-option"><input type="checkbox" name="fb_q13" value="角色情感轨迹追踪"><span>角色情感轨迹追踪</span></label>
+                        <label class="feedback-option"><input type="checkbox" name="fb_q13" value="生成小说分析报告（PDF/图片）"><span>生成小说分析报告（PDF/图片）</span></label>
+                        <label class="feedback-option"><input type="checkbox" name="fb_q13" value="用户上传小说后自动打标签分类"><span>用户上传小说后自动打标签分类</span></label>
+                        <label class="feedback-option"><input type="checkbox" name="fb_q13" value="社区共享分析结果"><span>社区共享分析结果</span></label>
+                    </div>
+                </div>
+                
+                <div class="feedback-q">
+                    <div class="feedback-q-title">14. 您是否愿意公开分享您的分析结果（匿名）以帮助改进模型？</div>
+                    <div class="feedback-radio-row">
+                        <label><input type="radio" name="fb_q14" value="愿意">愿意</label>
+                        <label><input type="radio" name="fb_q14" value="不愿意">不愿意</label>
+                        <label><input type="radio" name="fb_q14" value="仅限学术用途">仅限学术用途</label>
+                    </div>
+                </div>
+                
+                <div class="feedback-section-title">五、开放题（可选）</div>
+                
+                <div class="feedback-q">
+                    <div class="feedback-q-title">15. 您在使用本网站时遇到过哪些困难或 bug？</div>
+                    <textarea class="feedback-textarea" id="fb_q15" placeholder="选填"></textarea>
+                </div>
+                <div class="feedback-q">
+                    <div class="feedback-q-title">16. 您希望未来增加什么样的分析维度或可视化图表？</div>
+                    <textarea class="feedback-textarea" id="fb_q16" placeholder="选填"></textarea>
+                </div>
+                <div class="feedback-q">
+                    <div class="feedback-q-title">17. 如果您愿意接受后续的深度访谈（15分钟，赠送会员/小礼物），请留下联系方式（邮箱或微信）：</div>
+                    <textarea class="feedback-textarea" id="fb_q17" placeholder="选填，仅用于回访联系" style="min-height:64px;"></textarea>
+                </div>
+                
+                <div class="feedback-actions">
+                    <button type="button" class="feedback-submit-btn" id="feedbackSubmitBtn" onclick="submitFeedbackForm()">提交（感谢您的参与！）</button>
+                    <p class="feedback-thanks">提交后数据将保存至您的账号下，仅用于产品改进。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast 提示 -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        var SUBMIT_FEEDBACK_URL = "{% url 'submitFeedback' %}";
+        var URL_BROWSE_HISTORY = "{% url 'getBrowseHistory' %}";
+        var URL_COLLECTIONS_LIST = "{% url 'getCollections' %}";
+        function getCSRFToken() {
+            var el = document.querySelector('[name=csrfmiddlewaretoken]');
+            if (el && el.value) return el.value;
+            var m = document.cookie.match(/csrftoken=([^;]+)/);
+            return m ? decodeURIComponent(m[1].trim()) : '';
+        }
+        // 全局数据（勿使用 window.history，会与浏览器 History API 冲突）
+        window.userData = {{ user_data_json|safe }};
+        window.userCollections = {{ collections_json|safe }};
+        window.userBrowseHistory = {{ browse_history_json|safe }};
+        
+        // 初始化：服务端首屏 + 立即拉取最新列表，避免缓存与其它页操作后不同步
+        document.addEventListener('DOMContentLoaded', function() {
+            loadUserData();
+            loadCollections();
+            loadHistory();
+            initFeedbackModal();
+        });
+        window.addEventListener('pageshow', function(ev) {
+            if (ev.persisted) {
+                loadHistory();
+                loadCollections();
+            }
+        });
+        window.addEventListener('storage', function(e) {
+            if (e.key === 'novelapp_user_cache_v1' && e.newValue) {
+                if (typeof loadHistory === 'function') loadHistory();
+                if (typeof loadCollections === 'function') loadCollections();
+            }
+        });
+        
+        function collectChecked(name) {
+            return Array.from(document.querySelectorAll('input[name="' + name + '"]:checked')).map(function(el) { return el.value; });
+        }
+        
+        function openFeedbackModal() {
+            document.getElementById('feedbackOverlay').classList.add('open');
+            document.body.style.overflow = 'hidden';
+            var b = document.getElementById('feedbackModalBody');
+            if (b) b.scrollTop = 0;
+        }
+        
+        function closeFeedbackModal() {
+            document.getElementById('feedbackOverlay').classList.remove('open');
+            document.body.style.overflow = '';
+        }
+        
+        function initFeedbackModal() {
+            document.querySelectorAll('input[name="fb_q8"]').forEach(function(cb) {
+                cb.addEventListener('change', function() {
+                    if (document.querySelectorAll('input[name="fb_q8"]:checked').length > 3) {
+                        this.checked = false;
+                        showToast('第8题最多选择3项', 'error');
+                    }
+                });
+            });
+            document.querySelectorAll('input[name="fb_q12"]').forEach(function(r) {
+                r.addEventListener('change', function() {
+                    document.getElementById('fb_q12_reason_wrap').style.display = (this.value === '不满意') ? 'block' : 'none';
+                });
+            });
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && document.getElementById('feedbackOverlay').classList.contains('open')) closeFeedbackModal();
+            });
+        }
+        
+        function submitFeedbackForm() {
+            var q8 = collectChecked('fb_q8');
+            if (q8.length > 3) {
+                showToast('第8题最多选择3项', 'error');
+                return;
+            }
+            var btn = document.getElementById('feedbackSubmitBtn');
+            btn.disabled = true;
+            var body = {
+                q7_purpose: collectChecked('fb_q7'),
+                q7_other: document.getElementById('fb_q7_other_text').value.trim(),
+                q8_dimensions: collectChecked('fb_q8'),
+                q9_visual: collectChecked('fb_q9'),
+                q10_frequency: (document.querySelector('input[name="fb_q10"]:checked') || {}).value || '',
+                q11_input: collectChecked('fb_q11'),
+                q12_satisfaction: (document.querySelector('input[name="fb_q12"]:checked') || {}).value || '',
+                q12_unsatisfied_reason: document.getElementById('fb_q12_reason').value.trim(),
+                q13_features: collectChecked('fb_q13'),
+                q14_share: (document.querySelector('input[name="fb_q14"]:checked') || {}).value || '',
+                q15_difficulties: document.getElementById('fb_q15').value.trim(),
+                q16_wish: document.getElementById('fb_q16').value.trim(),
+                q17_contact: document.getElementById('fb_q17').value.trim()
+            };
+            var hdr = {'Content-Type': 'application/json'};
+            var tok = getCSRFToken();
+            if (tok) hdr['X-CSRFToken'] = tok;
+            fetch(SUBMIT_FEEDBACK_URL, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: hdr,
+                body: JSON.stringify(body)
+            }).then(function(res) {
+                return res.text().then(function(text) {
+                    var data;
+                    try {
+                        data = text ? JSON.parse(text) : {};
+                    } catch (e) {
+                        throw new Error((res.status || '') + ' ' + (text || '').slice(0, 120));
+                    }
+                    if (!res.ok && !data.msg) {
+                        data.msg = data.msg || ('HTTP ' + res.status);
+                    }
+                    return data;
+                });
+            })
+            .then(function(data) {
+                if (data.code === 200) {
+                    showToast(data.msg || '感谢您的参与！', 'success');
+                    closeFeedbackModal();
+                } else {
+                    showToast(data.msg || '提交失败', 'error');
+                }
+            }).catch(function(err) {
+                showToast((err && err.message) ? ('提交失败：' + err.message) : '提交失败，请检查网络或稍后重试', 'error');
+            })
+            .finally(function() { btn.disabled = false; });
+        }
+        
+        // 加载用户数据
+        function escapeAttr(s) {
+            if (s == null) return '';
+            return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+        
+        function applyAvatarFromUserData() {
+            var el = document.getElementById('userAvatar');
+            if (!el || !window.userData) return;
+            var url = (window.userData.avatar || '').trim();
+            var letter = (window.userData.username || 'U').charAt(0).toUpperCase();
+            if (url && url.indexOf('default-avatar') === -1) {
+                el.classList.add('has-img');
+                el.innerHTML = '<img src="' + escapeAttr(url) + '" alt="" id="userAvatarImg">';
+            } else {
+                el.classList.remove('has-img');
+                el.textContent = letter;
+            }
+        }
+        
+        function onAvatarFileSelected(input) {
+            var file = input.files && input.files[0];
+            input.value = '';
+            if (!file) return;
+            if (file.size > 2 * 1024 * 1024) {
+                showToast('图片不能超过 2MB', 'error');
+                return;
+            }
+            var fd = new FormData();
+            fd.append('avatar', file);
+            fetch('/myApp/uploadAvatar/', { method: 'POST', body: fd })
+                .then(function(res) { return res.json(); })
+                .then(function(data) {
+                    if (data.code === 200) {
+                        window.userData = window.userData || {};
+                        window.userData.avatar = data.avatar;
+                        applyAvatarFromUserData();
+                        showToast(data.msg || '头像已更新', 'success');
+                    } else {
+                        showToast(data.msg || '上传失败', 'error');
+                    }
+                })
+                .catch(function() { showToast('上传失败', 'error'); });
+        }
+        
+        function loadUserData() {
+            if (window.userData) {
+                document.getElementById('username').value = window.userData.username || '';
+                document.getElementById('nickname').value = window.userData.nickname || '';
+                document.getElementById('email').value = window.userData.email || '';
+                applyAvatarFromUserData();
+            }
+        }
+        
+        function escapeRecordId(id) {
+            if (id == null) return '';
+            return String(id).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+        
+        function escapeHtmlAttr(s) {
+            if (s == null) return '';
+            return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        }
+        
+        /** 有封面 URL 则展示缩略图，失败则回退为图标占位 */
+        function recordCoverHtml(coverUrl, fallbackIconClass) {
+            var u = (coverUrl || '').trim();
+            if (!u) {
+                return '<div class="record-cover"><i class="fas ' + fallbackIconClass + '"></i></div>';
+            }
+            return '<div class="record-cover record-cover--img"><img class="record-cover-img" src="' + escapeHtmlAttr(u) + '" alt="" loading="lazy" onerror="this.parentElement.classList.add(\'record-cover--fail\'); this.remove();"><div class="record-cover-fallback"><i class="fas ' + fallbackIconClass + '"></i></div></div>';
+        }
+        
+        // 加载收藏（始终从接口取数，保证与数据库一致）
+        function loadCollections(showToastAfter) {
+            fetch(URL_COLLECTIONS_LIST, { credentials: 'same-origin' })
+                .then(function(res) { return res.json(); })
+                .then(function(data) {
+                    if (data.code === 200) {
+                        window.userCollections = data.data || [];
+                        renderCollectionsList();
+                        if (showToastAfter) showToast('已刷新收藏', 'success');
+                    }
+                })
+                .catch(function() { renderCollectionsList(); });
+        }
+        
+        function renderCollectionsList() {
+            const list = document.getElementById('collectionsList');
+            const data = window.userCollections || [];
+            document.getElementById('collectCount').textContent = data.length;
+            if (data.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-heart-broken"></i>
+                        <div>暂无收藏记录</div>
+                    </div>
+                `;
+                return;
+            }
+            list.innerHTML = data.map(function(item) {
+                const rid = escapeRecordId(item.id);
+                return `
+                <div class="record-item record-item--display-only">
+                    ${recordCoverHtml(item.cover, 'fa-book')}
+                    <div class="record-info">
+                        <div class="record-title">${item.title || '未知小说'}</div>
+                        <div class="record-meta">
+                            <span><i class="fas fa-user"></i> ${item.author || '未知'}</span>
+                            <span><i class="fas fa-clock"></i> ${item.collectTime || '最近'}</span>
+                        </div>
+                    </div>
+                    <div class="record-actions">
+                        <button class="icon-btn danger" onclick="event.stopPropagation(); removeCollection('${rid}')" title="取消收藏">
+                            <i class="fas fa-heart-broken"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            }).join('');
+        }
+        
+        // 加载浏览历史
+        function loadHistory(showToastAfter) {
+            fetch(URL_BROWSE_HISTORY, { credentials: 'same-origin' })
+                .then(function(res) { return res.json(); })
+                .then(function(data) {
+                    if (data.code === 200) {
+                        window.userBrowseHistory = data.data || [];
+                        renderHistoryList();
+                        if (showToastAfter) showToast('已刷新浏览记录', 'success');
+                    }
+                })
+                .catch(function() { renderHistoryList(); });
+        }
+        
+        function renderHistoryList() {
+            const list = document.getElementById('historyList');
+            const data = window.userBrowseHistory || [];
+            document.getElementById('historyCount').textContent = data.length;
+            if (data.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-history"></i>
+                        <div>暂无浏览记录</div>
+                    </div>
+                `;
+                return;
+            }
+            list.innerHTML = data.map(function(item) {
+                const rid = escapeRecordId(item.id);
+                return `
+                <div class="record-item record-item--display-only">
+                    ${recordCoverHtml(item.cover, 'fa-book-open')}
+                    <div class="record-info">
+                        <div class="record-title">${item.title || '未知小说'}</div>
+                        <div class="record-meta">
+                            <span><i class="fas fa-user"></i> ${item.author || '未知'}</span>
+                            <span><i class="fas fa-clock"></i> ${item.browseTime || '最近'}</span>
+                        </div>
+                    </div>
+                    <div class="record-actions">
+                        <button class="icon-btn" onclick="event.stopPropagation(); addCollection('${rid}')" title="收藏">
+                            <i class="fas fa-heart"></i>
+                        </button>
+                        <button class="icon-btn danger" onclick="event.stopPropagation(); removeHistory('${rid}')" title="删除">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            }).join('');
+        }
+        
+        // 切换标签
+        function switchTab(tabName) {
+            // 更新按钮状态
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tab === tabName);
+            });
+            
+            // 更新内容显示
+            document.querySelectorAll('.content-card').forEach(card => {
+                card.style.display = 'none';
+            });
+            
+            const targetCard = document.getElementById('tab-' + tabName);
+            if (targetCard) {
+                targetCard.style.display = 'block';
+            }
+            
+            // 切换标签时拉最新数据
+            if (tabName === 'collections') loadCollections();
+            if (tabName === 'history') loadHistory();
+        }
+        
+        // 编辑资料（昵称、邮箱默认可改；仅高亮提示）
+        function enableEdit() {
+            ['nickname', 'email'].forEach(function(id) {
+                var el = document.getElementById(id);
+                if (el) {
+                    el.disabled = false;
+                    el.style.borderColor = '#63D4D4';
+                }
+            });
+            showToast('已开启编辑模式', 'success');
+        }
+        
+        var UPDATE_PROFILE_URL = "{% url 'updateProfile' %}";
+        
+        // 保存资料
+        function saveProfile() {
+            var nickname = (document.getElementById('nickname').value || '').trim();
+            var email = (document.getElementById('email').value || '').trim();
+            var hdr = {'Content-Type': 'application/json'};
+            var tok = getCSRFToken();
+            if (tok) hdr['X-CSRFToken'] = tok;
+            fetch(UPDATE_PROFILE_URL, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: hdr,
+                body: JSON.stringify({nickname: nickname, email: email})
+            }).then(function(res) {
+                return res.text().then(function(text) {
+                    var data;
+                    try {
+                        data = text ? JSON.parse(text) : {};
+                    } catch (e) {
+                        throw new Error((res.status || '') + ' ' + (text || '').slice(0, 120));
+                    }
+                    if (!res.ok && data.code == null) {
+                        data.msg = data.msg || ('HTTP ' + res.status);
+                    }
+                    return data;
+                });
+            })
+            .then(function(data) {
+                if (data.code === 200) {
+                    showToast(data.msg || '保存成功', 'success');
+                    if (window.userData) {
+                        window.userData.nickname = nickname;
+                        window.userData.email = email;
+                    }
+                } else {
+                    showToast(data.msg || '保存失败', 'error');
+                }
+            })
+            .catch(function(err) {
+                showToast((err && err.message) ? ('保存失败：' + err.message) : '保存失败，请稍后重试', 'error');
+            });
+        }
+        
+        // 切换密码显示
+        function togglePassword(inputId) {
+            const input = document.getElementById(inputId);
+            const icon = input.nextElementSibling;
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+        
+        // 修改密码
+        function changePassword() {
+            const current = document.getElementById('currentPassword').value;
+            const newPwd = document.getElementById('newPassword').value;
+            const confirm = document.getElementById('confirmPassword').value;
+            
+            if (!current || !newPwd || !confirm) {
+                showToast('请填写完整信息', 'error');
+                return;
+            }
+            
+            if (newPwd.length < 6) {
+                showToast('密码长度至少6位', 'error');
+                return;
+            }
+            
+            if (newPwd !== confirm) {
+                showToast('两次密码不一致', 'error');
+                return;
+            }
+            
+            fetch('/myApp/changePassword/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({currentPassword: current, newPassword: newPwd})
+            }).then(res => res.json())
+            .then(data => {
+                if (data.code === 200) {
+                    showToast('密码修改成功', 'success');
+                    document.getElementById('currentPassword').value = '';
+                    document.getElementById('newPassword').value = '';
+                    document.getElementById('confirmPassword').value = '';
+                } else {
+                    showToast(data.msg || '修改失败', 'error');
+                }
+            }).catch(() => {
+                showToast('修改失败', 'error');
+            });
+        }
+        
+        // 添加收藏
+        function addCollection(novelId) {
+            fetch('/myApp/addCollection/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({novelId})
+            }).then(res => res.json())
+            .then(data => {
+                if (data.code === 200) {
+                    showToast('收藏成功', 'success');
+                    loadCollections();
+                } else {
+                    showToast(data.msg || '收藏失败', 'error');
+                }
+            });
+        }
+        
+        // 取消收藏
+        function removeCollection(novelId) {
+            var enc = encodeURIComponent(novelId);
+            fetch('/myApp/delCollection/' + enc + '/', {method: 'POST', credentials: 'same-origin'})
+            .then(res => res.json())
+            .then(data => {
+                if (data.code === 200) {
+                    showToast('已取消收藏', 'success');
+                    loadCollections();
+                }
+            });
+        }
+        
+        // 删除浏览记录
+        function removeHistory(novelId) {
+            var enc = encodeURIComponent(novelId);
+            fetch('/myApp/delHistory/' + enc + '/', {method: 'POST', credentials: 'same-origin'})
+            .then(res => res.json())
+            .then(data => {
+                if (data.code === 200) {
+                    showToast('已删除', 'success');
+                    loadHistory();
+                }
+            });
+        }
+        
+        // 清空收藏
+        function clearAllCollections() {
+            if (confirm('确定清空所有收藏吗？')) {
+                fetch('/myApp/clearCollections/', {method: 'POST'})
+                .then(res => res.json())
+                .then(data => {
+                    showToast('已清空', 'success');
+                    loadCollections();
+                });
+            }
+        }
+        
+        // 清空浏览历史
+        function clearAllHistory() {
+            if (confirm('确定清空所有浏览记录吗？')) {
+                fetch('/myApp/clearHistory/', {method: 'POST'})
+                .then(res => res.json())
+                .then(data => {
+                    showToast('已清空', 'success');
+                    loadHistory();
+                });
+            }
+        }
+        
+        function refreshCollections() {
+            loadCollections(true);
+        }
+        
+        // 刷新浏览历史
+        function refreshHistory() {
+            loadHistory(true);
+        }
+        
+        // Toast 提示
+        function showToast(message, type = '') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast show ' + type;
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2500);
+        }
+    </script>
+{% include 'includes/ai_assistant.html' with ai_page_name='个人中心' %}
+</body>
+</html>

@@ -1,0 +1,55 @@
+<div id="panel-timeline" hidden>
+<canvas id="tpParticleCanvas" class="particle-canvas"></canvas>
+<div class="container">
+    <div class="hero">
+        <h1><i class="fas fa-bolt"></i> 网文·万界纪元 <i class="fas fa-dragon"></i></h1>
+        <p>起点 | 飞卢 | 番茄 | 七猫 · 大神星图 · 三级燃境</p>
+    </div>
+
+    <div class="era-strip" id="tpEraStrip"></div>
+
+    <div id="tpSecondaryGrid" class="content-grid"></div>
+
+    <div class="viz-section">
+        <div class="chart-title">
+            <i class="fas fa-chart-line" style="color:#FFB347"></i>
+            <span>网文市场规模 & 四大平台月活用户增长 (2015-2025)</span>
+        </div>
+        <div class="chart-filters" id="tpChartFilterBar">
+            <span class="filter-chip active" data-series="market">📊 市场规模</span>
+            <span class="filter-chip active" data-series="qidian">🏆 起点MAU</span>
+            <span class="filter-chip active" data-series="feilu">⚡ 飞卢MAU</span>
+            <span class="filter-chip active" data-series="fanqie">🍅 番茄MAU</span>
+            <span class="filter-chip active" data-series="qimao">🐱 七猫MAU</span>
+            <span class="filter-chip reset-chart" id="tpResetChartBtn">🔄 重置视图</span>
+        </div>
+        <div id="tpTrendChart"></div>
+        <div style="text-align:right; font-size:0.7rem; margin-top:8px;">💡 点击上方标签筛选曲线 | 拖拽图表区域缩放 | 图例可开关</div>
+    </div>
+
+    <footer>
+        <i class="fas fa-crown"></i> 致敬每一位网文创作者 · 三级星图 燃爆阅览
+    </footer>
+</div>
+
+<div id="tpDetailModal" class="modal-overlay">
+    <div class="modal-bg-blur" id="tpModalBgBlur"></div>
+    <div class="modal-content" id="tpModalContent">
+        <div class="modal-img" id="tpModalImg"></div>
+        <h3 id="tpModalTitle">天蚕土豆</h3>
+        <p id="tpModalDesc">加载中...</p>
+        <button class="close-modal" id="tpCloseModalBtn">⚡ 燃 · 收卷 ⚡</button>
+    </div>
+</div>
+
+<div class="comment-section">
+    <div class="comment-header">
+        <h3><i class="fas fa-comments"></i> 大神星语</h3>
+    </div>
+    <div class="comment-input-area">
+        <textarea id="tpCommentInput" placeholder="分享你对网文的热爱..."></textarea>
+        <button id="tpSubmitComment" class="submit-btn"><i class="fas fa-paper-plane"></i> 发表</button>
+    </div>
+    <div class="comment-list" id="tpCommentList"></div>
+</div>
+</div>

@@ -1,0 +1,431 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <link rel="prefetch" href="{% url 'lead' %}">
+  <title>小说优势·三维雷达 | 动态对比</title>
+  <!-- Font Awesome & 字体 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- ECharts -->
+  <script src="{% static 'js/echarts.min.js' %}"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    }
+
+    body {
+      background: linear-gradient(145deg, #0b0e1a 0%, #12172f 100%);
+      min-height: 100vh;
+      padding: 24px 32px;
+      color: #eef3ff;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 28px;
+    }
+
+    .header h1 {
+      font-weight: 600;
+      font-size: 2.2rem;
+      background: linear-gradient(135deg, #b1e5f7, #a0d6ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      letter-spacing: 2px;
+    }
+
+    /* 三维控制栏 */
+    .control-bar {
+      background: rgba(18, 25, 48, 0.7);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid #2e3f66;
+      border-radius: 48px;
+      padding: 16px 28px;
+      margin-bottom: 30px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 25px 40px;
+      box-shadow: 0 15px 30px -8px #00000060;
+    }
+
+    .control-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .control-item i {
+      font-size: 1.5rem;
+      color: #4f9eff;
+      width: 28px;
+    }
+
+    .control-item label {
+      font-weight: 500;
+      color: #b8cef0;
+      margin-right: 8px;
+    }
+
+    .custom-select {
+      padding: 10px 22px;
+      background: #0f1a2b;
+      border: 1.5px solid #314b77;
+      border-radius: 40px;
+      color: white;
+      font-size: 1rem;
+      font-weight: 500;
+      cursor: pointer;
+      outline: none;
+      min-width: 220px;
+      transition: 0.25s;
+      box-shadow: inset 0 2px 5px #00000030;
+    }
+
+    .custom-select:hover {
+      border-color: #5ca0ff;
+      background: #14233e;
+    }
+
+    .mode-badge {
+      background: #1f3a60;
+      border-radius: 32px;
+      padding: 6px 20px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      border-left: 4px solid #3f9eff;
+    }
+
+    /* 图表区 */
+    .chart-card {
+      background: rgba(10, 18, 34, 0.7);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-radius: 32px;
+      padding: 20px 10px 10px 10px;
+      border: 1px solid #27416b;
+      box-shadow: 0 25px 40px -12px black;
+      margin-bottom: 30px;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      padding: 0 20px;
+      margin-bottom: 5px;
+    }
+
+    .chart-header h3 {
+      font-weight: 600;
+      font-size: 1.5rem;
+    }
+
+    .chart-container {
+      width: 100%;
+      height: 460px;
+    }
+
+    /* 解读双卡片 */
+    .insight-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 30px;
+      margin-top: 15px;
+    }
+
+    .insight-card {
+      background: rgba(16, 28, 52, 0.75);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid #2f4a78;
+      border-radius: 26px;
+      padding: 24px 28px;
+      flex: 1 1 300px;
+      box-shadow: 0 15px 28px #00000050;
+    }
+
+    .insight-title {
+      font-size: 1.6rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px 20px;
+      margin: 20px 0;
+    }
+
+    .stat-item .stat-label { color: #a0b9dd; font-size: 0.9rem; }
+    .stat-number { font-size: 1.8rem; font-weight: 700; }
+
+    .advice-list { list-style: none; margin-top: 18px; }
+    .advice-list li { padding: 12px 0; border-bottom: 1px solid #2f4770; display: flex; gap: 12px; }
+    .trend-up { color: #4ed9b0; }
+    .trend-down { color: #ff7c7c; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1><i class="fas fa-chart-radar" style="margin-right: 16px;"></i>三维雷达 · 小说优势诊断</h1>
+  <div class="mode-badge" id="currentModeBadge">🏆 头部优势分析</div>
+</div>
+
+<!-- 三个维度的控制区 -->
+<div class="control-bar">
+  <div class="control-item">
+    <i class="fas fa-arrow-trend-up"></i>
+    <label>对比模式</label>
+    <select id="modeSelect" class="custom-select">
+      <option value="top" selected>🏆 头部小说 (前10)</option>
+      <option value="bottom">⚠️ 底部小说 (后10)</option>
+    </select>
+  </div>
+  <div class="control-item">
+    <i class="fas fa-tags"></i>
+    <label>分类</label>
+    <select id="typeSelect" class="custom-select"></select>
+  </div>
+  <div class="control-item">
+    <i class="fas fa-book"></i>
+    <label>选择小说</label>
+    <select id="novelSelect" class="custom-select"></select>
+  </div>
+</div>
+
+<!-- 雷达图区 -->
+<div class="chart-card">
+  <div class="chart-header">
+    <h3 id="chartMainTitle"><i class="fas fa-crown" style="color: gold;"></i> 头部小说 · 多维对比</h3>
+    <span id="novelSubtitle" style="color: #b0caf0;">加载中…</span>
+  </div>
+  <div id="mainRadarChart" class="chart-container"></div>
+</div>
+
+<!-- 解读卡片：优势/劣势 + 优化路径 -->
+<div class="insight-row">
+  <div class="insight-card">
+    <div class="insight-title" id="insightIconTitle"><i class="fas fa-rocket trend-up"></i> <span id="insightNovelName">——</span></div>
+    <div class="stat-grid" id="statsGrid"></div>
+    <div style="background: #0f2340; border-radius: 20px; padding: 18px;">
+      <div style="font-weight: 600; margin-bottom: 12px;"><i class="fas fa-chart-line"></i> <span id="featureTitle">优势维度</span></div>
+      <div id="featureText">——</div>
+    </div>
+    <div style="margin-top: 20px;">
+      <div style="font-weight: 600; margin-bottom: 12px;"><i class="fas fa-route"></i> 优化路径</div>
+      <ul class="advice-list" id="adviceList"></ul>
+    </div>
+  </div>
+  <div class="insight-card" style="background: rgba(28, 32, 52, 0.75);">
+    <div style="font-size: 1.4rem; margin-bottom: 16px;"><i class="fas fa-dice-d6"></i> 指标说明</div>
+    <ul class="advice-list">
+      <li><i class="fas fa-eye"></i> <strong>阅读量</strong> — 人气基础，曝光核心</li>
+      <li><i class="fas fa-flower"></i> <strong>鲜花数</strong> — 粉丝黏性与活跃度</li>
+      <li><i class="fas fa-star"></i> <strong>评分</strong> — 口碑与质量反馈</li>
+      <li><i class="fas fa-file-alt"></i> <strong>字数</strong> — 内容厚度与追读潜力</li>
+      <li><i class="fas fa-gift"></i> <strong>打赏</strong> — 商业价值与铁粉支持</li>
+    </ul>
+    <div style="margin-top: 30px; background: #1a2942; border-radius: 18px; padding: 18px;">
+      <i class="fas fa-chart-pie"></i> <strong>灰色虚线</strong> = 该分类所有小说平均值<br>
+      <span style="color: #4ed9b0;">★ 彩色实心区域为当前小说表现</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function(){
+    // ---------- 嵌入完整数据 (同上) ----------
+    const rawData = [{"type":"玄幻奇幻","title":"全球杀戮：开局觉醒sss级天赋","allRead":60207075,"allFlower":8610772,"rate":10.0,"wordNum":11185729,"reward":1103000.0},{"type":"玄幻奇幻","title":"庇护所游戏：我能无限合成","allRead":24513812,"allFlower":1352854,"rate":9.9,"wordNum":2946634,"reward":67000.0},{"type":"玄幻奇幻","title":"多子多福：无敌诸天，仙子请自重","allRead":2423023,"allFlower":51354,"rate":9.8,"wordNum":1095042,"reward":200.0},{"type":"玄幻奇幻","title":"玄幻：强娶圣女，打造不朽仙族","allRead":24334833,"allFlower":263390,"rate":9.8,"wordNum":3292354,"reward":336000.0},{"type":"玄幻奇幻","title":"洪荒：悟性逆天，我后人族证混元","allRead":3673180,"allFlower":5832,"rate":9.0,"wordNum":1593296,"reward":100.0},{"type":"玄幻奇幻","title":"洪荒：人在阐教，我以易成道","allRead":14876938,"allFlower":20423,"rate":9.7,"wordNum":4882099,"reward":100.0},{"type":"玄幻奇幻","title":"师从法海：破戒就变强","allRead":22863114,"allFlower":826787,"rate":10.0,"wordNum":3366910,"reward":53000.0},{"type":"玄幻奇幻","title":"洪荒：悟性逆天，我为人道之主","allRead":5442126,"allFlower":8079,"rate":9.8,"wordNum":1054898,"reward":100.0},{"type":"玄幻奇幻","title":"全民领主：我掀起植物异化狂潮","allRead":26022268,"allFlower":693295,"rate":10.0,"wordNum":3171953,"reward":16000.0},{"type":"玄幻奇幻","title":"洪荒：悟性逆天，我为三世佛尊","allRead":13041536,"allFlower":47827,"rate":9.4,"wordNum":1978357,"reward":3688.0},{"type":"同人小说","title":"综漫：从零开始组建神群","allRead":43251165,"allFlower":9736831,"rate":10.0,"wordNum":7503358,"reward":516000.0},{"type":"同人小说","title":"综漫轮回：雪母太主动雪乃破防了","allRead":930598,"allFlower":475973,"rate":8.9,"wordNum":641945,"reward":43000.0},{"type":"都市言情","title":"神豪：从零踏上世界巅峰！","allRead":68810028,"allFlower":22847870,"rate":10.0,"wordNum":9500310,"reward":2470000.0},{"type":"科幻网游","title":"星穹铁道：我在仙舟开发手游","allRead":28188522,"allFlower":1628182,"rate":9.7,"wordNum":3100950,"reward":84000.0},{"type":"科幻网游","title":"我的战舰能升级","allRead":60127608,"allFlower":18195576,"rate":10.0,"wordNum":6926486,"reward":1605000.0},{"type":"军事历史","title":"民国港片：从旅长到香江首富","allRead":766519,"allFlower":12502,"rate":6.6,"wordNum":1880976,"reward":100.0}];
+
+    // 分组 & 排序
+    const typeMap = new Map();
+    rawData.forEach(item => {
+      if(!typeMap.has(item.type)) typeMap.set(item.type, []);
+      typeMap.get(item.type).push(item);
+    });
+    for(let [type, novels] of typeMap.entries()){
+      novels.sort((a,b) => b.allRead - a.allRead);
+    }
+    const types = Array.from(typeMap.keys()).sort();
+
+    // 全局最大值
+    let globalMax = { read:1, flower:1, rate:10, word:1, reward:1 };
+    rawData.forEach(d=>{
+      globalMax.read = Math.max(globalMax.read, d.allRead||0);
+      globalMax.flower = Math.max(globalMax.flower, d.allFlower||0);
+      globalMax.word = Math.max(globalMax.word, d.wordNum||0);
+      globalMax.reward = Math.max(globalMax.reward, d.reward||0);
+    });
+    function normalize(value, max, isRate=false){
+      if(isRate) return (value/10)*100;
+      if(max===0) return 0;
+      return Math.min(100, Math.max(0, (value/max)*100));
+    }
+    function getNovelRadar(novel){
+      return [ normalize(novel.allRead, globalMax.read), normalize(novel.allFlower, globalMax.flower), normalize(novel.rate,10,true), normalize(novel.wordNum, globalMax.word), normalize(novel.reward, globalMax.reward) ];
+    }
+    function getAvgRadar(type){
+      const novels = typeMap.get(type) || [];
+      if(!novels.length) return [0,0,0,0,0];
+      const sum = novels.reduce((a,c)=>{ a.read+=c.allRead; a.flower+=c.allFlower; a.rate+=c.rate; a.word+=c.wordNum; a.reward+=c.reward; return a; },{read:0,flower:0,rate:0,word:0,reward:0});
+      const len = novels.length;
+      return [ normalize(sum.read/len, globalMax.read), normalize(sum.flower/len, globalMax.flower), normalize(sum.rate/len,10,true), normalize(sum.word/len, globalMax.word), normalize(sum.reward/len, globalMax.reward) ];
+    }
+
+    // DOM 元素
+    const modeSelect = document.getElementById('modeSelect');
+    const typeSelect = document.getElementById('typeSelect');
+    const novelSelect = document.getElementById('novelSelect');
+    const chartTitle = document.getElementById('chartMainTitle');
+    const novelSub = document.getElementById('novelSubtitle');
+    const modeBadge = document.getElementById('currentModeBadge');
+    const insightNovelName = document.getElementById('insightNovelName');
+    const insightIconTitle = document.getElementById('insightIconTitle');
+    const featureTitle = document.getElementById('featureTitle');
+    const featureText = document.getElementById('featureText');
+    const statsGrid = document.getElementById('statsGrid');
+    const adviceList = document.getElementById('adviceList');
+
+    let chart = echarts.init(document.getElementById('mainRadarChart'));
+
+    let currentMode = 'top';
+    let currentType = types[0] || '玄幻奇幻';
+
+    function populateTypeSelect(){
+      typeSelect.innerHTML = '';
+      types.forEach(t => { const o = document.createElement('option'); o.value=t; o.textContent=t; typeSelect.appendChild(o); });
+      typeSelect.value = currentType;
+    }
+
+    function updateNovelOptions(){
+      const novels = typeMap.get(currentType) || [];
+      const sorted = currentMode==='top' ? [...novels].sort((a,b)=>b.allRead - a.allRead) : [...novels].sort((a,b)=>a.allRead - b.allRead);
+      const list = sorted.slice(0,10);
+      novelSelect.innerHTML = '';
+      list.forEach(n => { const o = document.createElement('option'); o.value=n.title; o.textContent=`${n.title} (${(n.allRead/10000).toFixed(0)}w读)`; novelSelect.appendChild(o); });
+      if(list.length) novelSelect.value = list[0].title;
+      return list;
+    }
+
+    // 核心渲染函数 —— 确保所有UI与选中小说完全同步
+    function render(){
+      const mode = currentMode;
+      const type = currentType;
+      const novels = typeMap.get(type) || [];
+      const top10 = [...novels].sort((a,b)=>b.allRead - a.allRead).slice(0,10);
+      const bottom10 = [...novels].sort((a,b)=>a.allRead - b.allRead).slice(0,10);
+      const list = mode==='top' ? top10 : bottom10;
+
+      let selectedTitle = novelSelect.value;
+      let selectedNovel = list.find(n=>n.title===selectedTitle) || list[0];
+      if(!selectedNovel) return;
+
+      // 更新标题和徽章
+      const modeText = mode==='top' ? '🏆 头部优势' : '⚠️ 底部短板';
+      modeBadge.innerHTML = modeText;
+      chartTitle.innerHTML = mode==='top' ? '<i class="fas fa-crown" style="color: gold;"></i> 头部小说 · 多维对比' : '<i class="fas fa-exclamation-triangle" style="color: #ff7c7c;"></i> 底部小说 · 多维对比';
+      novelSub.textContent = `${selectedNovel.title}  ·  ${type}`;
+
+      // 雷达图渲染
+      const radarValues = getNovelRadar(selectedNovel);
+      const avgValues = getAvgRadar(type);
+      const mainColor = mode==='top' ? '#3b9eff' : '#ff6b8b';
+
+      const option = {
+        radar: {
+          indicator: [ {name:'阅读量', max:100}, {name:'鲜花', max:100}, {name:'评分', max:100}, {name:'字数', max:100}, {name:'打赏', max:100} ],
+          center: ['50%', '48%'], radius: '60%',
+          axisName: { color: '#b8cef0' }
+        },
+        series: [{
+          type: 'radar',
+          data: [
+            { value: avgValues, name: '类型平均', lineStyle: { type:'dashed', color:'#aaa', width:2 }, areaStyle: { color:'rgba(150,150,150,0.05)' } },
+            { value: radarValues, name: selectedNovel.title, lineStyle: { color: mainColor, width:3 }, areaStyle: { color: mainColor+'40' } }
+          ],
+          symbol: 'circle', symbolSize: 6
+        }],
+        tooltip: { trigger: 'item' },
+        legend: { bottom:5, textStyle:{color:'#ddd'} }
+      };
+      chart.setOption(option, true);
+
+      // 更新右侧卡片 (小说名、统计、特征、建议)
+      const isTop = mode==='top';
+      insightNovelName.textContent = selectedNovel.title;
+      insightIconTitle.innerHTML = (isTop ? '<i class="fas fa-rocket trend-up"></i> ' : '<i class="fas fa-exclamation-triangle trend-down"></i> ') + selectedNovel.title;
+      featureTitle.textContent = isTop ? '🔥 优势维度' : '📉 主要短板';
+
+      statsGrid.innerHTML = `
+        <div class="stat-item"><span class="stat-label">总阅读(万)</span><span class="stat-number">${(selectedNovel.allRead/10000).toFixed(0)}w</span></div>
+        <div class="stat-item"><span class="stat-label">鲜花(万)</span><span class="stat-number">${(selectedNovel.allFlower/10000).toFixed(1)}w</span></div>
+        <div class="stat-item"><span class="stat-label">评分</span><span class="stat-number">${selectedNovel.rate.toFixed(1)}</span></div>
+        <div class="stat-item"><span class="stat-label">字数(万)</span><span class="stat-number">${(selectedNovel.wordNum/10000).toFixed(0)}w</span></div>
+        <div class="stat-item"><span class="stat-label">打赏</span><span class="stat-number">${selectedNovel.reward.toFixed(0)}</span></div>
+      `;
+
+      const vals = radarValues, avg = avgValues;
+      const labels = ['阅读','鲜花','评分','字数','打赏'];
+      let diffIndices = [];
+      for(let i=0;i<5;i++) {
+        if(isTop ? vals[i] > avg[i]+2 : vals[i] < avg[i]-5) diffIndices.push(i);
+      }
+      const diffText = diffIndices.length ? diffIndices.map(i=>labels[i]).join('、') : (isTop?'各项均衡，无明显突出优势':'各项接近平均，但整体排名靠后');
+      featureText.textContent = diffText + (isTop?' 显著高于平均':' 明显低于平均');
+
+      adviceList.innerHTML = '';
+      if(isTop){
+        if(diffIndices.includes(0)) adviceList.innerHTML += '<li><i class="fas fa-chevron-right"></i> 阅读量领先——强化曝光，多平台推荐</li>';
+        if(diffIndices.includes(1)) adviceList.innerHTML += '<li><i class="fas fa-chevron-right"></i> 鲜花突出——维护粉丝，举办加更活动</li>';
+        if(diffIndices.includes(2)) adviceList.innerHTML += '<li><i class="fas fa-chevron-right"></i> 高评分——保持文笔剧情，口碑发酵</li>';
+        if(diffIndices.includes(3)) adviceList.innerHTML += '<li><i class="fas fa-chevron-right"></i> 字数较多——适合长线运营，吸引追读</li>';
+        if(diffIndices.includes(4)) adviceList.innerHTML += '<li><i class="fas fa-chevron-right"></i> 打赏强劲——设计专属粉丝福利</li>';
+        if(adviceList.children.length===0) adviceList.innerHTML = '<li><i class="fas fa-chevron-right"></i> 各项均衡，可参照同类作品打造爆点。</li>';
+      } else {
+        if(diffIndices.includes(0)) adviceList.innerHTML += '<li><i class="fas fa-chevron-right"></i> 阅读量低——优化书名/简介，争取推荐位</li>';
+        if(diffIndices.includes(1)) adviceList.innerHTML += '<li><i class="fas fa-chevron-right"></i> 鲜花不足——加强互动求花，设置鲜花加更</li>';
+        if(diffIndices.includes(2)) adviceList.innerHTML += '<li><i class="fas fa-chevron-right"></i> 评分偏低——打磨剧情，减少毒点</li>';
+        if(diffIndices.includes(3)) adviceList.innerHTML += '<li><i class="fas fa-chevron-right"></i> 字数较少——加快更新，丰满故事</li>';
+        if(diffIndices.includes(4)) adviceList.innerHTML += '<li><i class="fas fa-chevron-right"></i> 打赏少——增加爽点，培养土豪读者</li>';
+        if(adviceList.children.length===0) adviceList.innerHTML = '<li><i class="fas fa-chevron-right"></i> 综合提升：参考同类头部作品写法，增加爆点。</li>';
+      }
+    }
+
+    function refreshAll(){
+      updateNovelOptions();
+      render();
+    }
+
+    // 初始化
+    populateTypeSelect();
+    updateNovelOptions();
+    render();
+
+    // 绑定事件
+    modeSelect.addEventListener('change', ()=>{
+      currentMode = modeSelect.value;
+      refreshAll();
+    });
+    typeSelect.addEventListener('change', ()=>{
+      currentType = typeSelect.value;
+      refreshAll();
+    });
+    novelSelect.addEventListener('change', render);  // 关键修复：切换小说立即重新渲染全部卡片
+    window.addEventListener('resize', ()=> chart.resize());
+  })();
+</script>
+</body>
+</html>

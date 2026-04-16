@@ -1,0 +1,748 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>导航中心 · 丝滑转盘</title>
+  <!-- 不再 prefetch 各业务页；不使用 Google Fonts，避免部分地区阻塞首屏 -->
+  <link rel="preload" href="{% static 'assets/img/lead_background.png' %}?v=2" as="image">
+  <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background-color: #0d1814;
+      min-height: 100vh;
+      color: #eef5f0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* 静态底图（视频失败 / 减少动态效果时使用）；brightness 在浏览器内提亮底图，无需改 PNG */
+    .lead-wallpaper {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-color: #0d1814;
+      background-image: url('{% static "assets/img/lead_background.png" %}?v=2');
+      background-size: cover;
+      background-position: center center;
+      background-repeat: no-repeat;
+      pointer-events: none;
+      filter: brightness(1.22) contrast(1.04) saturate(1.06);
+      -webkit-filter: brightness(1.22) contrast(1.04) saturate(1.06);
+    }
+
+    /* 动态壁纸：全屏循环视频（与静态底图同套提亮，观感一致） */
+    .lead-wallpaper-video {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      filter: brightness(1.22) contrast(1.04) saturate(1.06);
+      -webkit-filter: brightness(1.22) contrast(1.04) saturate(1.06);
+    }
+
+    .lead-wallpaper-video.is-off {
+      display: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .lead-wallpaper-video {
+        display: none !important;
+      }
+    }
+
+    .lead-wallpaper-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      /* 浅压暗 + 轻微提亮感，避免盖住壁纸过暗 */
+      background-image:
+        linear-gradient(180deg, rgba(7, 16, 11, 0.12) 0%, rgba(7, 16, 11, 0.22) 100%),
+        linear-gradient(rgba(178, 203, 75, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(178, 203, 75, 0.03) 1px, transparent 1px);
+      background-size: auto, 50px 50px, 50px 50px;
+    }
+
+    /* 右上角个人中心（层级拉高，避免被标题/转盘层挡住） */
+    .profile-btn {
+      position: fixed;
+      top: 28px;
+      right: 28px;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(20, 35, 25, 0.7);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(178, 203, 75, 0.4);
+      border-radius: 48px;
+      padding: 10px 22px 10px 18px;
+      box-shadow: 0 10px 30px -8px rgba(0,0,0,0.6), 0 0 0 1px rgba(70, 122, 74, 0.2);
+      transition: all 0.3s ease;
+      cursor: pointer;
+      text-decoration: none;
+      color: #f0f7e8;
+    }
+
+    .profile-btn:hover {
+      background: rgba(45, 70, 50, 0.8);
+      border-color: #b2cb4b;
+      box-shadow: 0 0 20px rgba(178, 203, 75, 0.4);
+      transform: translateY(-3px);
+    }
+
+    .profile-avatar {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(145deg, #467a4a, #2d5a30);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      color: #e2f0c4;
+      border: 1.5px solid #b2cb4b;
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.3);
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .profile-avatar.has-img {
+      padding: 0;
+      font-size: 0;
+    }
+    .profile-avatar.has-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      display: block;
+    }
+
+    .profile-text {
+      font-weight: 600;
+      font-size: 1.1rem;
+      letter-spacing: 1px;
+    }
+
+    /* 页面标题：收窄宽度，避免块级 h1 占满整行挡住右上角链接点击 */
+    .page-title {
+      position: fixed;
+      top: 32px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      width: max-content;
+      max-width: min(90vw, 70%);
+      margin: 0;
+      font-size: 3.2rem;
+      font-weight: 700;
+      letter-spacing: 8px;
+      text-transform: uppercase;
+      background: linear-gradient(135deg, #f0fce8, #c0dfa0);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 0 40px rgba(178, 203, 75, 0.5);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    /* 光晕（叠在壁纸遮罩之上） */
+    .glow-orb {
+      position: fixed;
+      width: 80vw;
+      height: 80vw;
+      background: radial-gradient(circle, rgba(70,122,74,0.1) 0%, transparent 70%);
+      border-radius: 50%;
+      top: 0;
+      right: -25%;
+      z-index: 2;
+      filter: blur(80px);
+      pointer-events: none;
+    }
+
+    /* 转盘区域 — 向下移动 */
+    .wheel-section {
+      position: fixed;
+      left: 35px;
+      bottom: -20px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .wheel-container {
+      position: relative;
+      width: 75vmin;
+      height: 75vmin;
+      max-width: 720px;
+      max-height: 720px;
+      min-width: 420px;
+      min-height: 420px;
+      filter: drop-shadow(0 30px 40px rgba(0,0,0,0.8));
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      cursor: grab;
+      transition: box-shadow 0.2s;
+      background: #0c1a12;
+      box-shadow: inset 0 0 40px rgba(0,0,0,0.8), 0 0 0 6px rgba(20,35,25,0.9), 0 0 0 8px rgba(178,203,75,0.2);
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    /* 经典指针 — 固定在正上方，箭头向下指向转盘 */
+    .pointer {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 20px solid transparent;
+      border-right: 20px solid transparent;
+      border-top: 36px solid #b2cb4b;
+      filter: drop-shadow(0 6px 8px rgba(0,0,0,0.5));
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    .pointer::after {
+      content: "";
+      position: absolute;
+      top: -44px;
+      left: -8px;
+      width: 16px;
+      height: 16px;
+      background: #f0fce8;
+      border-radius: 50%;
+      box-shadow: 0 0 20px #b2cb4b;
+    }
+
+    /* 中央旋转按钮 (覆盖在canvas上方) */
+    .center-controls {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 30;
+      display: flex;
+      gap: 15px;
+      background: rgba(10, 20, 15, 0.5);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 8px 12px;
+      border-radius: 60px;
+      border: 1px solid rgba(178,203,75,0.5);
+      box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+    }
+
+    .ctrl-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: rgba(30, 50, 35, 0.9);
+      border: 2px solid #b2cb4b;
+      color: #e2f0c4;
+      font-size: 38px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.5), inset 0 1px 3px rgba(255,255,240,0.2);
+      transition: all 0.15s;
+      user-select: none;
+      line-height: 1;
+    }
+
+    .ctrl-btn:hover {
+      background: #467a4a;
+      color: #fff;
+      border-color: #d0f0a0;
+      transform: scale(1.08);
+      box-shadow: 0 0 20px #b2cb4b;
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* 中心装饰 (在按钮下层) */
+    .wheel-center-cap {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 120px;
+      height: 120px;
+      background: radial-gradient(circle at 35% 35%, #1e3a22, #0a160e);
+      border-radius: 50%;
+      box-shadow: inset 0 6px 12px #000, 0 0 0 6px rgba(178,203,75,0.5), 0 10px 30px black;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #b2cb4b;
+      font-size: 38px;
+      border: 1px solid #8cb04a;
+      pointer-events: none;
+      z-index: 22;
+    }
+
+    /* 右下角提示 */
+    .hint-text {
+      position: fixed;
+      bottom: 25px;
+      right: 30px;
+      z-index: 25;
+      color: rgba(200, 230, 170, 0.8);
+      font-size: 0.9rem;
+      letter-spacing: 2px;
+      backdrop-filter: blur(4px);
+      padding: 10px 24px;
+      border-radius: 30px;
+      background: rgba(10, 20, 10, 0.4);
+      border: 1px solid rgba(178,203,75,0.3);
+    }
+
+    @media (max-width: 800px) {
+      .page-title { font-size: 2rem; top: 90px; white-space: normal; width: max-content; max-width: 85%; }
+      .wheel-section { left: 20px; bottom: -10px; }
+      .wheel-container { min-width: 320px; min-height: 320px; }
+      .wheel-center-cap { width: 90px; height: 90px; font-size: 28px; }
+      .ctrl-btn { width: 46px; height: 46px; font-size: 32px; }
+      .pointer { border-left: 16px solid transparent; border-right: 16px solid transparent; border-top: 30px solid #b2cb4b; }
+      .pointer::after { top: -38px; left: -6px; width: 12px; height: 12px; }
+    }
+
+    /* 点击板块/个人中心后立刻全屏反馈，避免长时间无响应感 */
+    #leadNavLoadingOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 999999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(8, 18, 12, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.12s ease, visibility 0.12s;
+      pointer-events: none;
+    }
+    #leadNavLoadingOverlay.is-visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .lead-nav-loading-box {
+      text-align: center;
+      padding: 28px 36px;
+      border-radius: 20px;
+      background: rgba(25, 45, 32, 0.92);
+      border: 1px solid rgba(178, 203, 75, 0.45);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      max-width: min(92vw, 360px);
+    }
+    .lead-nav-loading-spinner {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 18px;
+      border: 3px solid rgba(178, 203, 75, 0.2);
+      border-top-color: #b2cb4b;
+      border-radius: 50%;
+      animation: leadNavSpin 0.75s linear infinite;
+    }
+    @keyframes leadNavSpin {
+      to { transform: rotate(360deg); }
+    }
+    .lead-nav-loading-target {
+      display: block;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #e8f5e0;
+      letter-spacing: 0.02em;
+    }
+    .lead-nav-loading-hint {
+      display: block;
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: rgba(200, 220, 190, 0.65);
+    }
+  </style>
+</head>
+<body>
+  <div id="leadNavLoadingOverlay" aria-hidden="true" role="status">
+    <div class="lead-nav-loading-box">
+      <div class="lead-nav-loading-spinner" aria-hidden="true"></div>
+      <span class="lead-nav-loading-target" id="leadNavLoadingLabel">正在打开…</span>
+      <span class="lead-nav-loading-hint">页面加载中，请稍候</span>
+    </div>
+  </div>
+  <div class="lead-wallpaper" aria-hidden="true"></div>
+  {% if lead_use_video_wallpaper %}
+  <video class="lead-wallpaper-video" id="leadWallpaperVideo"
+    autoplay muted loop playsinline
+    preload="metadata"
+    poster="{% static 'assets/img/lead_background.png' %}?v=2"
+    aria-hidden="true">
+    <source src="{% static 'assets/video/lead_bg.webm' %}?v=1" type="video/webm">
+    <source src="{% static 'assets/video/lead_bg.mp4' %}?v=1" type="video/mp4">
+    {# 若只放了误命名文件，可二选一：重命名为 lead_bg.mp4，或保留下列备用文件名 #}
+    <source src="{% static 'assets/video/leave_back.mp4' %}?v=1" type="video/mp4">
+  </video>
+  {% endif %}
+  <div class="lead-wallpaper-overlay" aria-hidden="true"></div>
+  <div class="glow-orb"></div>
+
+  <!-- 右上角个人中心 -->
+  <a href="{% url 'fourthPage' %}" class="profile-btn" id="profileBtn" title="个人中心">
+    <div class="profile-avatar{% if user_has_custom_avatar %} has-img{% endif %}">
+      {% if user_has_custom_avatar %}
+      <img src="{{ user_avatar }}" alt="">
+      {% else %}
+      <i class="fas fa-user-astronaut"></i>
+      {% endif %}
+    </div>
+    <span class="profile-text">个人中心 · {{ username|default:"用户" }} <i class="fas fa-chevron-right"></i></span>
+  </a>
+
+  <h1 class="page-title">导航中心</h1>
+
+  <!-- 转盘区域 -->
+  <div class="wheel-section">
+    <div class="wheel-container">
+      <canvas id="wheelCanvas" width="800" height="800"></canvas>
+      <div class="pointer"></div>
+      <div class="wheel-center-cap"><i class="fas fa-compass"></i></div>
+      <div class="center-controls">
+        <div class="ctrl-btn" id="rotateLeftBtn">&lt;</div>
+        <div class="ctrl-btn" id="rotateRightBtn">&gt;</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint-text"><i class="fas fa-arrow-pointer"></i> 拖拽/滚轮 · 点击扇区跳转</div>
+
+  {% if lead_use_video_wallpaper %}
+  <script>
+    (function () {
+      var v = document.getElementById('leadWallpaperVideo');
+      if (!v) return;
+      function hideVideo() {
+        v.classList.add('is-off');
+        v.removeAttribute('autoplay');
+      }
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        hideVideo();
+        return;
+      }
+      v.addEventListener('error', hideVideo, true);
+      v.addEventListener('stalled', function () {
+        if (v.readyState < 2) hideVideo();
+      });
+      var p = v.play && v.play();
+      if (p && typeof p.then === 'function') {
+        p.catch(hideVideo);
+      }
+    })();
+  </script>
+  {% endif %}
+
+  <script>
+    (function(){
+      "use strict";
+
+      const sectors = [
+        { label: '量衡万象', icon: '📐', url: "{% url 'first_page_structure' %}" },
+        { label: '语澜星潮', icon: '🌊', url: "{% url 'first_page_semantic' %}" },
+        { label: '阅读基因', icon: '🧬', url: "{% url 'fifthPage' %}" },
+        { label: '灵境检索', icon: '📜', url: "{% url 'secondPage' %}" },
+        { label: '交流社区', icon: '💬', url: "{% url 'community_page' %}" }
+      ];
+
+      const canvas = document.getElementById('wheelCanvas');
+      const ctx = canvas.getContext('2d');
+      const rotateLeftBtn = document.getElementById('rotateLeftBtn');
+      const rotateRightBtn = document.getElementById('rotateRightBtn');
+
+      const colors = ['#2d5a30', '#467a4a', '#6a9e4a', '#b2cb4b', '#5a8a52'];
+      const PI = Math.PI;
+      const TAU = 2 * PI;
+      const sectorAngle = TAU / sectors.length;
+
+      let rotation = 0.35;
+      let targetRotation = rotation;
+      let animFrame = null;
+
+      let isDragging = false;
+      let lastAngle = 0;
+      let dragMoved = false;
+
+      const EASING = 0.22;
+
+      function startAnimation() {
+        if (animFrame) return;
+        function step() {
+          const diff = targetRotation - rotation;
+          if (Math.abs(diff) < 0.0005) {
+            rotation = targetRotation;
+            drawWheel();
+            animFrame = null;
+            return;
+          }
+          rotation += diff * EASING;
+          drawWheel();
+          animFrame = requestAnimationFrame(step);
+        }
+        animFrame = requestAnimationFrame(step);
+      }
+
+      function setRotation(newRot, animate = true) {
+        targetRotation = ((newRot % TAU) + TAU) % TAU;
+        if (animate) {
+          startAnimation();
+        } else {
+          rotation = targetRotation;
+          drawWheel();
+        }
+      }
+
+      function drawWheel() {
+        const w = canvas.width;
+        const h = canvas.height;
+        const centerX = w / 2;
+        const centerY = h / 2;
+        const radius = Math.min(w, h) * 0.44;
+
+        ctx.clearRect(0, 0, w, h);
+
+        for (let i = 0; i < sectors.length; i++) {
+          const start = i * sectorAngle + rotation;
+          const end = start + sectorAngle;
+          ctx.beginPath();
+          ctx.moveTo(centerX, centerY);
+          ctx.arc(centerX, centerY, radius, start, end);
+          ctx.closePath();
+          ctx.fillStyle = colors[i];
+          ctx.shadowColor = '#000';
+          ctx.shadowBlur = 18;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = '#1a3520';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+
+        ctx.beginPath();
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = 'rgba(240,255,220,0.25)';
+        for (let i = 0; i < sectors.length; i++) {
+          const angle = i * sectorAngle + rotation;
+          const x = centerX + Math.cos(angle) * radius;
+          const y = centerY + Math.sin(angle) * radius;
+          ctx.moveTo(centerX, centerY);
+          ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, radius * 0.27, 0, TAU);
+        ctx.fillStyle = '#0c1a12';
+        ctx.shadowBlur = 18;
+        ctx.shadowColor = '#000';
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#b2cb4b';
+        ctx.lineWidth = 4.5;
+        ctx.stroke();
+
+        ctx.font = 'bold 28px system-ui, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillStyle = '#fff';
+        ctx.shadowColor = '#000';
+        ctx.shadowBlur = 14;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        for (let i = 0; i < sectors.length; i++) {
+          const midAngle = i * sectorAngle + sectorAngle / 2 + rotation;
+          const textRadius = radius * 0.66;
+          const x = centerX + Math.cos(midAngle) * textRadius;
+          const y = centerY + Math.sin(midAngle) * textRadius;
+          ctx.font = '38px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+          ctx.fillText(sectors[i].icon, x, y - 24);
+          ctx.font = 'bold 24px system-ui, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
+          ctx.fillText(sectors[i].label, x, y + 26);
+        }
+        ctx.shadowBlur = 0;
+      }
+
+      function getAngleFromEvent(e) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        let clientX, clientY;
+        if (e.touches && e.touches.length) {
+          clientX = e.touches[0].clientX;
+          clientY = e.touches[0].clientY;
+        } else if (e.changedTouches && e.changedTouches.length) {
+          clientX = e.changedTouches[0].clientX;
+          clientY = e.changedTouches[0].clientY;
+        } else {
+          clientX = e.clientX;
+          clientY = e.clientY;
+        }
+        const canvasX = (clientX - rect.left) * scaleX;
+        const canvasY = (clientY - rect.top) * scaleY;
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+        return Math.atan2(canvasY - centerY, canvasX - centerX);
+      }
+
+      function getSectorIndexFromAngle(angleRad) {
+        let raw = angleRad;
+        if (raw < 0) raw += TAU;
+        let adjusted = (raw - rotation + TAU) % TAU;
+        const idx = Math.floor(adjusted / sectorAngle);
+        return idx >= sectors.length ? 0 : idx;
+      }
+
+      function showLeadNavLoading(label) {
+        var el = document.getElementById('leadNavLoadingOverlay');
+        var lab = document.getElementById('leadNavLoadingLabel');
+        if (lab) {
+          lab.textContent = label ? ('正在打开「' + label + '」…') : '正在打开…';
+        }
+        if (el) {
+          el.classList.add('is-visible');
+          el.setAttribute('aria-hidden', 'false');
+        }
+        document.body.style.cursor = 'wait';
+      }
+
+      function navigateToSector(idx) {
+        if (idx < 0 || idx >= sectors.length) return;
+        var sec = sectors[idx];
+        showLeadNavLoading(sec.label);
+        var url = sec.url;
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            window.location.href = url;
+          });
+        });
+      }
+
+      var profileBtn = document.getElementById('profileBtn');
+      if (profileBtn) {
+        profileBtn.addEventListener('click', function (e) {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+          e.preventDefault();
+          var href = profileBtn.getAttribute('href');
+          showLeadNavLoading('个人中心');
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              window.location.href = href;
+            });
+          });
+        });
+      }
+
+      function handleDragStart(e) {
+        e.preventDefault();
+        isDragging = true;
+        dragMoved = false;
+        lastAngle = getAngleFromEvent(e);
+        canvas.style.cursor = 'grabbing';
+        if (animFrame) {
+          cancelAnimationFrame(animFrame);
+          animFrame = null;
+        }
+        targetRotation = rotation;
+      }
+
+      function handleDragMove(e) {
+        if (!isDragging) return;
+        e.preventDefault();
+        dragMoved = true;
+        const currentAngle = getAngleFromEvent(e);
+        let delta = currentAngle - lastAngle;
+        if (delta > PI) delta -= TAU;
+        if (delta < -PI) delta += TAU;
+        rotation = (rotation + delta) % TAU;
+        targetRotation = rotation;
+        lastAngle = currentAngle;
+        drawWheel();
+      }
+
+      function handleDragEnd(e) {
+        if (isDragging && !dragMoved) {
+          const angle = getAngleFromEvent(e);
+          const idx = getSectorIndexFromAngle(angle);
+          navigateToSector(idx);
+        }
+        isDragging = false;
+        canvas.style.cursor = 'grab';
+      }
+
+      function onWheel(e) {
+        e.preventDefault();
+        const delta = e.deltaY > 0 ? 0.25 : -0.25;
+        setRotation(targetRotation + delta, true);
+      }
+
+      rotateLeftBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setRotation(targetRotation - sectorAngle, true);
+      });
+      rotateRightBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setRotation(targetRotation + sectorAngle, true);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key >= '1' && e.key <= String(sectors.length)) {
+          const n = parseInt(e.key, 10);
+          navigateToSector(n - 1);
+        }
+        if (e.key === 'ArrowLeft') setRotation(targetRotation - sectorAngle, true);
+        if (e.key === 'ArrowRight') setRotation(targetRotation + sectorAngle, true);
+      });
+
+      canvas.addEventListener('mousedown', handleDragStart);
+      window.addEventListener('mousemove', handleDragMove);
+      window.addEventListener('mouseup', handleDragEnd);
+      canvas.addEventListener('wheel', onWheel, { passive: false });
+      canvas.addEventListener('touchstart', handleDragStart, { passive: false });
+      canvas.addEventListener('touchmove', handleDragMove, { passive: false });
+      canvas.addEventListener('touchend', handleDragEnd);
+
+      drawWheel();
+      window.addEventListener('resize', () => drawWheel());
+    })();
+  </script>
+{% include 'includes/ai_assistant.html' with ai_page_name='导航中心' %}
+</body>
+</html>

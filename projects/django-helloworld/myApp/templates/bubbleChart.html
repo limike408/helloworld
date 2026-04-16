@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+
+{% load custom_filters %}
+{% load static %}
+
+<html lang="en">
+
+{%  if messages %}
+
+     <script>
+
+         {%  for message in messages  %}
+
+             alert('{{ message }}');
+
+         {%  endfor  %}
+
+     </script>
+
+{%  endif %}
+
+<head>
+
+  <meta charset="utf-8" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+
+  <link rel="prefetch" href="{% url 'lead' %}">
+
+  <link rel="apple-touch-icon" sizes="76x76" href=/static/assets/img/apple-icon.png>
+
+  <link rel="icon" type="image/png" href="/static/assets/img/favicon.png">
+
+  
+
+  <link href="/static/assets/css/nucleo-icons.css" rel="stylesheet" />
+
+  <link href="/static/assets/css/black-dashboard.css?v=1.0.0" rel="stylesheet" />
+
+  <link href="/static/assets/demo/demo.css" rel="stylesheet" />
+
+  <link href="/static/assets/css/lake-theme.css" rel="stylesheet" />
+
+  <script src="{% static 'js/echarts.min.js' %}"></script>
+
+  <style>
+
+    .navbar-brand,
+
+    .logo .logo-normal,
+
+    .card-title {
+
+      font-family: 'Microsoft YaHei', '微软雅黑', 'PingFang SC', sans-serif;
+
+      font-weight: 400;
+
+    }
+
+    .nav p,
+
+    .sidebar .nav li>a p {
+
+      font-family: 'Microsoft YaHei', '微软雅黑', 'PingFang SC', sans-serif;
+
+      font-size: 1.3rem !important;
+
+      letter-spacing: 2px;
+
+    }
+
+    .navbar-brand {
+
+      font-size: 2rem !important;
+
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+
+      letter-spacing: 3px;
+
+    }
+
+    .card-title {
+
+      font-size: 1.8rem !important;
+
+      letter-spacing: 2px;
+
+    }
+
+    .logo .logo-normal {
+
+      font-size: 1.6rem !important;
+
+      letter-spacing: 3px;
+
+    }
+
+    .btn {
+
+      font-family: 'Microsoft YaHei', '微软雅黑', 'PingFang SC', sans-serif;
+
+      font-size: 1.2rem !important;
+
+      letter-spacing: 2px;
+
+    }
+
+    .bubble-wrapper {
+
+      width: 100%;
+
+      height: 850px;
+
+      position: relative;
+
+      overflow: hidden;
+
+    }
+
+    .bubble-bg {
+
+      position: absolute;
+
+      top: 0;
+
+      left: 0;
+
+      width: 100%;
+
+      height: 100%;
+
+      background: 
+
+        radial-gradient(ellipse at 20% 30%, rgba(0, 180, 216, 0.08) 0%, transparent 50%),
+
+        radial-gradient(ellipse at 80% 70%, rgba(0, 191, 196, 0.06) 0%, transparent 50%),
+
+        radial-gradient(ellipse at 50% 50%, rgba(0, 77, 128, 0.1) 0%, transparent 70%);
+
+      animation: bgPulse 8s ease-in-out infinite;
+
+    }
+
+    @keyframes bgPulse {
+
+      0%, 100% { opacity: 0.8; }
+
+      50% { opacity: 1; }
+
+    }
+
+    .bubble-canvas {
+
+      width: 100%;
+
+      height: 100%;
+
+      opacity: 0;
+
+      transition: opacity 1.5s ease-out;
+
+    }
+
+    .bubble-canvas.show {
+
+      opacity: 1;
+
+    }
+
+    /* 装饰性气泡粒�?*/
+
+    .particle {
+
+      position: absolute;
+
+      border-radius: 50%;
+
+      pointer-events: none;
+
+      animation: float-particle 15s infinite linear;
+
+    }
+
+    @keyframes float-particle {
+
+      0% { 
+
+        transform: translateY(100vh) scale(0); 
+
+        opacity: 0; 
+
+      }
+
+      10% { 
+
+        opacity: 0.6; 
+
+      }
+
+      90% { 
+
+        opacity: 0.6; 
+
+      }
+
+      100% { 
+
+        transform: translateY(-100px) scale(1); 
+
+        opacity: 0; 
+
+      }
+
+    }
+
+    .bubble-legend {
+
+      text-align: center;
+
+      padding: 12px 0 4px;
+
+      color: #aaa999;
+
+      font-size: 13px;
+
+    }
+
+    .bubble-legend span { margin: 0 8px; }
+
+    .card-tasks {
+
+      height: auto !important;
+
+      min-height: 870px !important;
+
+    }
+
+    .card-tasks .card-body {
+
+      padding: 0 !important;
+
+    }
+
+    .card-tasks .card-header {
+
+      padding: 1.25rem 1.5rem 0.75rem !important;
+
+    }
+
+    .image-background {
+
+      position: fixed;
+
+      top: 0;
+
+      left: 0;
+
+      width: 100%;
+
+      height: 100%;
+
+      object-fit: cover;
+
+      z-index: -2;
+
+    }
+
+    body, .wrapper, .main-panel, .content {
+
+      background: transparent !important;
+
+      background-color: transparent !important;
+
+    }
+
+    .back-to-lead-btn {
+
+      display: inline-flex;
+
+      align-items: center;
+
+      gap: 8px;
+
+      padding: 8px 20px;
+
+      background: linear-gradient(135deg, rgba(99, 212, 212, 0.2), rgba(142, 230, 230, 0.1));
+
+      border: 1px solid rgba(99, 212, 212, 0.4);
+
+      border-radius: 25px;
+
+      color: #8EE6E6;
+
+      font-size: 14px;
+
+      text-decoration: none;
+
+      transition: all 0.3s ease;
+
+      margin-right: 15px;
+
+      font-family: 'Microsoft YaHei', '微软雅黑', 'PingFang SC', sans-serif;
+
+    }
+
+    .back-to-lead-btn:hover {
+
+      background: linear-gradient(135deg, rgba(99, 212, 212, 0.3), rgba(142, 230, 230, 0.2));
+
+      border-color: #63D4D4;
+
+      color: #63D4D4;
+
+      transform: translateX(-3px);
+
+    }
+
+    .navbar {
+
+      background: rgba(30, 60, 120, 0.3) !important;
+
+      backdrop-filter: blur(10px);
+
+      -webkit-backdrop-filter: blur(10px);
+
+    }
+
+    .page-title {
+
+      position: absolute;
+
+      left: 50%;
+
+      transform: translateX(-50%);
+
+      font-size: 1.5rem;
+
+      font-weight: bold;
+
+      color: #fff;
+
+      font-family: 'STKaiti', 'KaiTi', 'PingFang SC', 'Microsoft YaHei', cursive;
+
+      letter-spacing: 3px;
+
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+
+    }
+
+    .main-panel {
+
+      width: 100% !important;
+
+      margin-left: 0 !important;
+
+    }
+
+    .content {
+
+      padding: 20px 30px !important;
+
+      margin: 0 auto !important;
+
+    }
+
+    .wrapper {
+
+      display: block !important;
+
+    }
+
+    .main-panel {
+
+      width: 100% !important;
+
+      margin-left: 0 !important;
+
+      min-height: 100vh !important;
+
+    }
+
+    .row {
+
+      justify-content: center !important;
+
+    }
+
+    .navbar {
+
+      position: fixed !important;
+
+      top: 0 !important;
+
+      left: 0 !important;
+
+      right: 0 !important;
+
+      z-index: 1000 !important;
+
+    }
+
+    .content {
+
+      margin-top: 80px !important;
+
+    }
+
+    .highlight-info {
+
+      position: fixed;
+
+      bottom: 30px;
+
+      left: 50%;
+
+      transform: translateX(-50%) translateY(100px);
+
+      background: linear-gradient(135deg, rgba(0, 180, 216, 0.25), rgba(0, 191, 196, 0.15));
+
+      border: 1px solid rgba(142, 230, 230, 0.5);
+
+      border-radius: 16px;
+
+      padding: 18px 36px;
+
+      color: #fff;
+
+      font-size: 17px;
+
+      font-family: 'Microsoft YaHei', '微软雅黑', sans-serif;
+
+      z-index: 9999;
+
+      opacity: 0;
+
+      transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+      box-shadow: 
+
+        0 8px 32px rgba(0, 0, 0, 0.4),
+        0 0 40px rgba(142, 230, 230, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+
+      backdrop-filter: blur(10px);
+
+    }
+
+    .highlight-info.show {
+
+      opacity: 1;
+
+      transform: translateX(-50%) translateY(0);
+
+    }
+
+    .highlight-info .hl-word {
+
+      color: #00f5ff;
+
+      font-weight: bold;
+
+      font-size: 22px;
+
+      text-shadow: 0 0 20px rgba(0, 245, 255, 0.6);
+
+    }
+
+    .highlight-info .hl-count {
+
+      color: #00f5ff;
+
+      font-weight: bold;
+
+      font-size: 22px;
+
+      text-shadow: 0 0 20px rgba(0, 245, 255, 0.6);
+
+    }
+
+    .highlight-info::before {
+
+      content: '�?;
+
+      position: absolute;
+
+      top: -10px;
+
+      left: 50%;
+
+      transform: translateX(-50%);
+
+      color: #00f5ff;
+
+      text-shadow: 0 0 10px rgba(0, 245, 255, 0.8);
+
+      animation: diamondPulse 1.5s ease-in-out infinite;
+
+    }
+
+    @keyframes diamondPulse {
+
+      0%, 100% { opacity: 0.6; transform: translateX(-50%) scale(1); }
+
+      50% { opacity: 1; transform: translateX(-50%) scale(1.2); }
+
+    }
+
+  </style>
+
+</head>
+
+
+
+<body class="has-bg">
+
+  <img class="image-background" src="/static/assets/img/bg_page.png" alt="">
+
+  <div class="wrapper">
+
+    <div class="main-panel">
+
+      <nav class="navbar navbar-expand-lg navbar-absolute navbar-transparent">
+
+        <div class="container-fluid">
+
+          <div class="navbar-wrapper">
+
+            <a href="/myApp/lead/" class="back-to-lead-btn">
+
+              <span>�?/span>
+
+              <span>返回首页</span>
+
+            </a>
+
+            <h1 class="page-title">小说标题高频字词</h1>
+
+            <div class="navbar-toggle d-inline">
+
+              <button type="button" class="navbar-toggler">
+
+                <span class="navbar-toggler-bar bar1"></span>
+
+                <span class="navbar-toggler-bar bar2"></span>
+
+                <span class="navbar-toggler-bar bar3"></span>
+
+              </button>
+
+            </div>
+
+          </div>
+
+          <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navigation" aria-expanded="false" aria-label="Toggle navigation">
+
+            <span class="navbar-toggler-bar navbar-kebab"></span>
+
+            <span class="navbar-toggler-bar navbar-kebab"></span>
+
+            <span class="navbar-toggler-bar navbar-kebab"></span>
+
+          </button>
+
+          <div class="collapse navbar-collapse" id="navigation">
+
+            <ul class="navbar-nav ml-auto">
+
+              <li class="dropdown nav-item">
+
+                <a href="#" class="dropdown-toggle nav-link" data-toggle="dropdown">
+
+                  <div class="photo"><img src="/static/assets/img/anime3.png" alt="Profile Photo"></div>
+
+                  <b class="caret d-none d-lg-block d-xl-block"></b>
+
+                  <p class="d-lg-none">Log out</p>
+
+                </a>
+
+                <ul class="dropdown-menu dropdown-navbar">
+
+                  <li class="nav-link text-primary" style="margin-left: 20px">{{userInfo.username}}</li>
+
+                  <li class="nav-link"><a href="/myApp/selfInfo/" class="nav-item dropdown-item">个人信息</a></li>
+
+                  <li class="nav-link"><a href="javascript:void(0)" class="nav-item dropdown-item">阅读历史</a></li>
+
+                  <li class="dropdown-divider"></li>
+
+                    <li class="nav-link"><a href="/myApp/logOut/" class="nav-item dropdown-item"></a>退出登录</li>
+
+                </ul>
+
+              </li>
+
+              <li class="separator d-lg-none"></li>
+
+            </ul>
+
+          </div>
+
+        </div>
+
+      </nav>
+
+      <div class="content">
+
+        <div class="row"><h1 style="margin-left: 15px; font-family: 'Microsoft YaHei', '微软雅黑', sans-serif;">小说标题高频字词气泡�?/h1></div>
+
+        <div class="bubble-legend">
+
+          <span>�?气泡越大 = 出现次数越多</span>
+
+          <span>�?悬停查看次数</span>
+
+          <span>�?点击高亮显示</span>
+
+        </div>
+
+        <div class="col-lg-12 col-md-12">
+
+          <div class="card card-tasks">
+
+            <div class="card-header">
+
+              <h4 class="title d-inline">小说标题字词频率</h4>
+
+              <p class="card-category d-inline" style="margin-left: 10px;">根据小说名称提取的高频字词分�?/p>
+
+            </div>
+
+            <div class="card-body">
+
+              <div class="bubble-wrapper" id="bubbleWrapper">
+
+                <div class="bubble-bg"></div>
+
+                <div id="bubbleChart" class="bubble-canvas"></div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <div class="highlight-info" id="highlightInfo">
+
+    当前选中�?span class="hl-word"></span>，出�?<span class="hl-count"></span> �?
+
+  </div>
+
+  <script src="/static/assets/js/core/jquery.min.js"></script>
+
+  <script src="/static/assets/js/core/popper.min.js"></script>
+
+  <script src="/static/assets/js/core/bootstrap.min.js"></script>
+
+  <script src="/static/assets/js/plugins/perfect-scrollbar.jquery.min.js"></script>
+
+  <script src="/static/assets/js/plugins/bootstrap-notify.js"></script>
+
+  <script src="/static/assets/js/black-dashboard.min.js?v=1.0.0"></script>
+
+  <script>
+
+  (function() {
+
+      var rawData = {{ bubbleData|safe }};
+
+      if (!rawData || rawData.length === 0) return;
+
+      var chartDom = document.getElementById('bubbleChart');
+
+      var myChart = echarts.init(chartDom, 'dark');
+
+      var highlightInfo = document.getElementById('highlightInfo');
+
+      var hlWord = highlightInfo.querySelector('.hl-word');
+
+      var hlCount = highlightInfo.querySelector('.hl-count');
+
+      var currentHighlight = null;
+
+      // 彩虹热力配色 �?高频=红橙(�?，低�?蓝紫(�?，中�?黄绿
+      // 每个颜色风格差异极大，相邻气泡颜色对比度�?
+      var rainbowColors = [
+          // 红系（最高频�?
+          {
+              color: new echarts.graphic.RadialGradient(0.5, 0.5, 0.8, [
+                  { offset: 0, color: 'rgba(255, 80, 80, 0.95)' },
+                  { offset: 0.5, color: 'rgba(220, 38, 38, 0.8)' },
+                  { offset: 1, color: 'rgba(153, 27, 27, 0.5)' }
+              ]),
+              border: 'rgba(255, 120, 120, 0.9)',
+              glow: 'rgba(255, 60, 60, 0.8)'
+          },
+          // 橙系
+          {
+              color: new echarts.graphic.RadialGradient(0.5, 0.5, 0.8, [
+                  { offset: 0, color: 'rgba(255, 165, 60, 0.95)' },
+                  { offset: 0.5, color: 'rgba(249, 115, 22, 0.8)' },
+                  { offset: 1, color: 'rgba(194, 65, 12, 0.5)' }
+              ]),
+              border: 'rgba(255, 200, 100, 0.9)',
+              glow: 'rgba(255, 160, 40, 0.8)'
+          },
+          // 金黄�?
+          {
+              color: new echarts.graphic.RadialGradient(0.5, 0.5, 0.8, [
+                  { offset: 0, color: 'rgba(253, 230, 80, 0.95)' },
+                  { offset: 0.5, color: 'rgba(234, 179, 8, 0.8)' },
+                  { offset: 1, color: 'rgba(161, 98, 7, 0.5)' }
+              ]),
+              border: 'rgba(255, 240, 100, 0.9)',
+              glow: 'rgba(253, 220, 50, 0.8)'
+          },
+          // 翠绿�?
+          {
+              color: new echarts.graphic.RadialGradient(0.5, 0.5, 0.8, [
+                  { offset: 0, color: 'rgba(74, 222, 128, 0.95)' },
+                  { offset: 0.5, color: 'rgba(34, 197, 94, 0.8)' },
+                  { offset: 1, color: 'rgba(21, 128, 61, 0.5)' }
+              ]),
+              border: 'rgba(110, 255, 150, 0.9)',
+              glow: 'rgba(70, 220, 120, 0.8)'
+          },
+          // 青绿�?
+          {
+              color: new echarts.graphic.RadialGradient(0.5, 0.5, 0.8, [
+                  { offset: 0, color: 'rgba(45, 212, 191, 0.95)' },
+                  { offset: 0.5, color: 'rgba(20, 184, 166, 0.8)' },
+                  { offset: 1, color: 'rgba(13, 148, 136, 0.5)' }
+              ]),
+              border: 'rgba(80, 240, 210, 0.9)',
+              glow: 'rgba(45, 200, 185, 0.8)'
+          },
+          // 天蓝�?
+          {
+              color: new echarts.graphic.RadialGradient(0.5, 0.5, 0.8, [
+                  { offset: 0, color: 'rgba(56, 189, 248, 0.95)' },
+                  { offset: 0.5, color: 'rgba(14, 165, 233, 0.8)' },
+                  { offset: 1, color: 'rgba(7, 89, 133, 0.5)' }
+              ]),
+              border: 'rgba(100, 210, 255, 0.9)',
+              glow: 'rgba(50, 180, 245, 0.8)'
+          },
+          // 蓝紫�?
+          {
+              color: new echarts.graphic.RadialGradient(0.5, 0.5, 0.8, [
+                  { offset: 0, color: 'rgba(139, 92, 246, 0.95)' },
+                  { offset: 0.5, color: 'rgba(124, 58, 237, 0.8)' },
+                  { offset: 1, color: 'rgba(88, 28, 135, 0.5)' }
+              ]),
+              border: 'rgba(170, 130, 255, 0.9)',
+              glow: 'rgba(130, 80, 250, 0.8)'
+          },
+          // 品红�?
+          {
+              color: new echarts.graphic.RadialGradient(0.5, 0.5, 0.8, [
+                  { offset: 0, color: 'rgba(244, 114, 182, 0.95)' },
+                  { offset: 0.5, color: 'rgba(219, 39, 119, 0.8)' },
+                  { offset: 1, color: 'rgba(131, 24, 67, 0.5)' }
+              ]),
+              border: 'rgba(255, 150, 200, 0.9)',
+              glow: 'rgba(240, 100, 175, 0.8)'
+          },
+          // 玫红�?
+          {
+              color: new echarts.graphic.RadialGradient(0.5, 0.5, 0.8, [
+                  { offset: 0, color: 'rgba(251, 146, 60, 0.95)' },
+                  { offset: 0.5, color: 'rgba(249, 115, 22, 0.8)' },
+                  { offset: 1, color: 'rgba(154, 52, 18, 0.5)' }
+              ]),
+              border: 'rgba(255, 180, 80, 0.9)',
+              glow: 'rgba(248, 130, 50, 0.8)'
+          },
+          // 薄荷色系（低频）
+          {
+              color: new echarts.graphic.RadialGradient(0.5, 0.5, 0.8, [
+                  { offset: 0, color: 'rgba(187, 247, 208, 0.9)' },
+                  { offset: 0.5, color: 'rgba(134, 239, 172, 0.7)' },
+                  { offset: 1, color: 'rgba(34, 197, 94, 0.35)' }
+              ]),
+              border: 'rgba(200, 255, 220, 0.85)',
+              glow: 'rgba(180, 240, 195, 0.7)'
+          }
+      ];
+
+      // 准备气泡数据
+
+      var maxValue = Math.max.apply(null, rawData.map(function(d) { return d.value; }));
+
+      var data = rawData.slice(0, 50).map(function(item, index) {
+
+          var size = 20 + (item.value / maxValue) * 80;
+
+          var colorScheme = rainbowColors[index % rainbowColors.length];
+
+          return {
+
+              name: item.name,
+
+              value: item.value,
+
+              symbolSize: size,
+
+              itemStyle: {
+
+                  color: colorScheme.color,
+
+                  borderColor: colorScheme.border,
+
+                  borderWidth: 2,
+
+                  shadowBlur: 15,
+
+                  shadowColor: colorScheme.border
+
+              },
+
+              emphasis: {
+
+                  itemStyle: {
+
+                      shadowBlur: 40,
+
+                      shadowColor: colorScheme.glow,
+
+                      borderColor: colorScheme.border,
+
+                      borderWidth: 3
+
+                  }
+
+              }
+
+          };
+
+      });
+
+      var option = {
+
+          backgroundColor: 'transparent',
+
+          tooltip: {
+
+              trigger: 'item',
+
+              backgroundColor: 'rgba(10, 25, 47, 0.95)',
+
+              borderColor: 'rgba(0, 245, 255, 0.3)',
+
+              borderWidth: 1,
+
+              padding: [12, 20],
+
+              textStyle: {
+
+                  color: '#fff',
+
+                  fontFamily: 'Microsoft YaHei, 微软雅黑',
+
+                  fontSize: 14
+
+              },
+
+              formatter: function(params) {
+
+                  var percent = ((params.value / maxValue) * 100).toFixed(1);
+
+                  return '<div style="font-size:16px;font-weight:bold;color:#00f5ff;margin-bottom:6px">' + 
+
+                         params.name + 
+
+                         '</div><div>出现次数: <span style="color:#00f5ff;font-weight:bold;font-size:18px">' + 
+
+                         params.value + 
+
+                         '</span> �?/div><div>占比: ' + percent + '%</div>';
+
+              }
+
+          },
+
+          series: [{
+
+              type: 'graph',
+
+              layout: 'force',
+
+              force: {
+
+                  repulsion: 80,
+
+                  gravity: 0.05,
+
+                  edgeLength: [10, 50],
+
+                  layoutAnimation: true
+
+              },
+
+              roam: true,
+
+              draggable: true,
+
+              symbol: 'circle',
+
+              symbolKeepAspect: true,
+
+              label: {
+
+                  show: true,
+
+                  position: 'inside',
+
+                  formatter: '{b}',
+
+                  fontSize: function(params) {
+
+                      return Math.max(11, Math.sqrt(params.data.value / maxValue) * 18);
+
+                  },
+
+                  fontFamily: 'Microsoft YaHei, 微软雅黑, PingFang SC',
+
+                  fontWeight: 'bold',
+
+                  color: '#fff',
+
+                  textShadowColor: 'rgba(0, 0, 0, 0.5)',
+
+                  textShadowBlur: 4
+
+              },
+
+              emphasis: {
+
+                  scale: 1.15,
+
+                  focus: 'adjacency',
+
+                  label: {
+
+                      fontSize: function(params) {
+
+                          return Math.max(14, Math.sqrt(params.data.value / maxValue) * 22);
+
+                      }
+
+                  }
+
+              },
+
+              data: data,
+
+              lineStyle: {
+
+                  color: 'rgba(0, 200, 200, 0.15)',
+
+                  width: 0.5,
+
+                  curveness: 0.08
+
+              },
+
+              z: 10
+
+          }]
+
+      };
+
+      // 初始设置 - 气泡从小到大动画
+
+      myChart.setOption(option, { notMerge: true });
+
+      // 入场动画：先隐藏，延迟后淡入并播放布局
+
+      setTimeout(function() {
+
+          document.getElementById('bubbleChart').classList.add('show');
+
+          // 触发force布局动画
+
+          myChart.setOption({
+
+              series: [{
+
+                  force: {
+
+                      repulsion: 80,
+
+                      gravity: 0.05,
+
+                      edgeLength: [10, 50],
+
+                      layoutAnimation: true
+
+                  }
+
+              }]
+
+          });
+
+      }, 200);
+
+      // 点击高亮 - 炫酷效果
+
+      myChart.on('click', function(params) {
+
+          if (params.dataType === 'node') {
+
+              if (currentHighlight === params.data.name) {
+
+                  // 取消高亮
+
+                  currentHighlight = null;
+
+                  highlightInfo.classList.remove('show');
+
+                  myChart.dispatchAction({
+
+                      type: 'downplay',
+
+                      seriesIndex: 0
+
+                  });
+
+              } else {
+
+                  // 先取消之前的高亮
+
+                  if (currentHighlight) {
+
+                      myChart.dispatchAction({
+
+                          type: 'downplay',
+
+                          seriesIndex: 0
+
+                      });
+
+                  }
+
+                  currentHighlight = params.data.name;
+
+                  // 高亮当前
+
+                  myChart.dispatchAction({
+
+                      type: 'highlight',
+
+                      seriesIndex: 0
+
+                  });
+
+                  hlWord.textContent = params.data.name;
+
+                  hlCount.textContent = params.value;
+
+                  highlightInfo.classList.add('show');
+
+              }
+
+          }
+
+      });
+
+      // 点击空白处取消高�?
+
+      myChart.getZr().on('click', function(params) {
+
+          if (!params.target) {
+
+              if (currentHighlight) {
+
+                  myChart.dispatchAction({
+
+                      type: 'downplay',
+
+                      seriesIndex: 0
+
+                  });
+
+                  currentHighlight = null;
+
+                  highlightInfo.classList.remove('show');
+
+              }
+
+          }
+
+      });
+
+      // 窗口大小变化时重�?
+
+      window.addEventListener('resize', function() {
+
+          myChart.resize();
+
+      });
+
+  })();
+
+  </script>
+
+  <script src="/static/assets/js/assistant.js?v=20260409e"></script>
+
+</body>
+
+</html>

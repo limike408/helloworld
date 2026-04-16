@@ -1,0 +1,697 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="prefetch" href="{% url 'lead' %}">
+    <title>交流社区 · 墨海灵境</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { min-height: 100vh; background: #0a0f0c; color: #e8dcc8; font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+        .cm-app { display: grid; grid-template-columns: 252px 1fr; grid-template-rows: auto 1fr; min-height: 100vh; }
+        .cm-header {
+            grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+            padding: 10px 16px; background: rgba(14, 22, 16, 0.96); border-bottom: 1px solid rgba(90, 120, 85, 0.35);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .cm-brand { display: flex; align-items: center; gap: 8px; font-weight: 800; color: #b8e8a8; text-decoration: none; font-size: 17px; }
+        .cm-brand:hover { color: #d8ffd0; }
+        .cm-search { flex: 1; min-width: 160px; max-width: 520px; position: relative; }
+        .cm-search input {
+            width: 100%; padding: 10px 14px 10px 38px; border-radius: 999px; border: 1px solid rgba(100, 130, 95, 0.45);
+            background: rgba(8, 14, 10, 0.85); color: #f0ead8; font-size: 14px;
+        }
+        .cm-search i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #6a7a62; pointer-events: none; }
+        .cm-header-user { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 13px; color: #a09078; }
+        .cm-header-user img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(200, 175, 130, 0.45); }
+        .cm-sidebar {
+            border-right: 1px solid rgba(80, 110, 75, 0.35); background: rgba(12, 18, 14, 0.92); padding: 12px 10px 24px;
+            display: flex; flex-direction: column; gap: 4px; overflow-y: auto;
+        }
+        .cm-nav-h { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #5a6558; padding: 10px 12px 6px; }
+        .cm-nav-btn {
+            display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+            padding: 11px 14px; border: none; border-radius: 12px; cursor: pointer; font-size: 14px;
+            background: transparent; color: #c4d4b8; text-decoration: none; transition: background 0.15s, color 0.15s;
+        }
+        .cm-nav-btn i { width: 22px; text-align: center; opacity: 0.9; }
+        .cm-nav-btn:hover { background: rgba(60, 90, 55, 0.35); color: #fff; }
+        .cm-nav-btn.active { background: linear-gradient(135deg, rgba(70, 130, 75, 0.55), rgba(40, 70, 45, 0.65)); color: #f5fff0; font-weight: 700; }
+        .cm-nav-btn.sub { padding-left: 22px; font-size: 13px; color: #9aaa90; }
+        .cm-main { padding: 16px 18px 40px; overflow-x: hidden; }
+        .cm-panel { display: none; }
+        .cm-panel.is-visible { display: block; }
+        .cm-panel-title { font-size: 18px; font-weight: 800; color: #c8e8b8; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+        .cm-composer {
+            background: rgba(22, 32, 26, 0.95); border: 1px solid rgba(120, 150, 110, 0.35); border-radius: 16px; padding: 12px; margin-bottom: 16px;
+            box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+        }
+        .cm-composer textarea {
+            width: 100%; min-height: 96px; resize: vertical; background: rgba(8, 14, 10, 0.65); border: 1px solid rgba(90, 120, 85, 0.35);
+            border-radius: 12px; padding: 12px; color: #f2ead8; font-size: 16px; line-height: 1.55;
+        }
+        .cm-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+        .cm-tool-btn {
+            width: 40px; height: 40px; border-radius: 12px; border: 1px solid rgba(120, 150, 110, 0.4);
+            background: rgba(18, 28, 22, 0.85); color: #c8d8b8; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 18px;
+        }
+        .cm-tool-btn:hover { background: rgba(50, 80, 55, 0.5); color: #fff; }
+        .cm-preview-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .cm-preview-item { position: relative; width: 76px; height: 76px; border-radius: 10px; overflow: hidden; border: 1px solid rgba(100,130,100,0.4); }
+        .cm-preview-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .cm-preview-item button { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; border: none; border-radius: 50%; background: rgba(0,0,0,0.55); color: #fff; cursor: pointer; font-size: 12px; }
+        .cm-emoji-panel { display: none; flex-wrap: wrap; gap: 4px; padding: 10px; background: rgba(12, 18, 14, 0.95); border: 1px solid rgba(100, 130, 95, 0.35); border-radius: 12px; margin-top: 8px; }
+        .cm-emoji-panel.open { display: flex; }
+        .cm-emoji-panel button { width: 36px; height: 36px; font-size: 20px; border: none; background: transparent; cursor: pointer; border-radius: 8px; }
+        .cm-composer-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+        .cm-btn {
+            display: inline-flex; align-items: center; gap: 6px; padding: 10px 22px; border-radius: 999px; border: none; cursor: pointer; font-size: 15px; font-weight: 700;
+            background: linear-gradient(145deg, #52a060, #2d6a38); color: #fff; box-shadow: 0 4px 16px rgba(40, 100, 50, 0.45);
+        }
+        .cm-btn-ghost { background: transparent; border: 1px solid rgba(160, 190, 140, 0.45); color: #c8d8b8; box-shadow: none; font-weight: 600; }
+        .cm-btn-sm { padding: 6px 12px; font-size: 12px; }
+        .cm-post {
+            background: rgba(20, 30, 24, 0.96); border: 1px solid rgba(100, 130, 95, 0.28); border-radius: 16px; padding: 14px; margin-bottom: 12px;
+            box-shadow: 0 6px 22px rgba(0,0,0,0.28);
+        }
+        .cm-post-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+        .cm-post-head img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(200, 175, 130, 0.4); flex-shrink: 0; }
+        .cm-badge { font-size: 10px; padding: 2px 8px; border-radius: 6px; background: linear-gradient(135deg, #c9a050, #8a6020); color: #fff; font-weight: 700; margin-left: 6px; vertical-align: middle; }
+        .cm-post-meta .name { font-weight: 800; color: #d8ecc8; font-size: 15px; }
+        .cm-post-meta .time { font-size: 11px; color: #7a8a72; margin-top: 2px; }
+        .cm-post-body { font-size: 16px; line-height: 1.65; color: #ebe4d4; white-space: pre-wrap; word-break: break-word; }
+        .cm-img-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+        .cm-img-grid.cols-1 { grid-template-columns: 1fr; max-width: 100%; }
+        .cm-img-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+        .cm-img-grid a { display: block; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #0a100c; }
+        .cm-img-grid img { width: 100%; height: 100%; object-fit: cover; }
+        .cm-img-grid-sm a { aspect-ratio: 1; max-height: 120px; }
+        .cm-repost-box { margin-top: 10px; padding: 12px; border-radius: 12px; background: rgba(6, 12, 8, 0.65); border: 1px solid rgba(90, 120, 85, 0.35); }
+        .cm-repost-box .rp-label { font-size: 11px; color: #8aaa80; margin-bottom: 6px; }
+        .cm-repost-box .rp-author { font-size: 13px; color: #b8c8a8; margin-bottom: 4px; }
+        .cm-repost-box .rp-content { font-size: 14px; color: #d0c8b8; white-space: pre-wrap; word-break: break-word; }
+        .cm-actions { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(70, 90, 70, 0.35); }
+        .cm-actions button { background: transparent; border: none; color: #9aaa90; cursor: pointer; font-size: 14px; display: inline-flex; align-items: center; gap: 5px; }
+        .cm-actions button:hover { color: #d0e8c0; }
+        .cm-actions button.liked { color: #f0a868; }
+        .cm-actions button.bookmarked { color: #e8c060; }
+        .cm-comments { margin-top: 10px; display: none; }
+        .cm-comments.open { display: block; }
+        .cm-comment { padding: 8px 0 8px 10px; border-left: 2px solid rgba(90, 120, 85, 0.45); margin-bottom: 8px; }
+        .cm-comment .c-head strong { color: #c8dcb8; }
+        .cm-comment .c-head span { color: #6a7a62; font-size: 11px; margin-left: 6px; }
+        .cm-comment .c-text { font-size: 14px; color: #d8d0c0; white-space: pre-wrap; word-break: break-word; }
+        .cm-comment-reply textarea { width: 100%; min-height: 52px; font-size: 13px; padding: 8px; border-radius: 8px; background: rgba(8, 12, 10, 0.7); border: 1px solid rgba(80, 110, 75, 0.35); color: #eee; resize: vertical; }
+        .cm-nested { margin-left: 0; padding-left: 10px; border-left: 2px solid rgba(60, 90, 60, 0.35); margin-top: 8px; }
+        .cm-loadmore { text-align: center; margin: 20px 0; }
+        .cm-msg { text-align: center; color: #7a8a72; font-size: 13px; padding: 20px; }
+        .cm-error { color: #e89880; }
+        #filePick { position: fixed; width: 0; height: 0; opacity: 0; pointer-events: none; }
+        .cm-sidebar-toggle { display: none; position: fixed; bottom: 20px; left: 16px; z-index: 90; width: 52px; height: 52px; border-radius: 50%; border: none;
+            background: linear-gradient(145deg, #4a8a52, #2d5a36); color: #fff; font-size: 20px; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,0.4); }
+        .cm-rank-block { background: rgba(18, 26, 20, 0.85); border-radius: 14px; padding: 14px; margin-bottom: 14px; border: 1px solid rgba(90, 120, 85, 0.3); }
+        .cm-rank-block h4 { color: #9dc88a; margin-bottom: 10px; font-size: 15px; }
+        .cm-rank-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(60, 80, 55, 0.35); font-size: 14px; }
+        .cm-rank-row:last-child { border-bottom: none; }
+        .cm-user-row { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; background: rgba(12, 18, 14, 0.65); margin-bottom: 8px; border: 1px solid rgba(80, 110, 75, 0.25); }
+        .cm-user-row img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+        .cm-member-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+        .cm-member-card {
+            display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 14px; text-decoration: none; color: #e8dcc8;
+            background: rgba(22, 32, 26, 0.9); border: 1px solid rgba(120, 150, 110, 0.35); transition: transform 0.15s, border-color 0.15s;
+        }
+        .cm-member-card:hover { border-color: #7aaf72; transform: translateY(-2px); color: #fff; }
+        .cm-member-card i { font-size: 28px; color: #8fbc6a; }
+        .cm-msg-thread { max-height: 360px; overflow-y: auto; margin-bottom: 12px; padding: 8px; background: rgba(8, 12, 10, 0.5); border-radius: 12px; }
+        .cm-msg-bubble { margin: 8px 0; padding: 8px 12px; border-radius: 12px; max-width: 88%; font-size: 14px; line-height: 1.5; }
+        .cm-msg-bubble.mine { background: rgba(70, 130, 80, 0.45); margin-left: auto; text-align: right; }
+        .cm-msg-bubble.theirs { background: rgba(40, 50, 45, 0.75); }
+        .cm-inbox-item { padding: 12px; border-radius: 12px; cursor: pointer; margin-bottom: 8px; background: rgba(16, 24, 18, 0.75); border: 1px solid rgba(80, 110, 75, 0.3); display: flex; gap: 10px; align-items: center; }
+        .cm-inbox-item:hover { border-color: #6a9a60; }
+        .cm-inbox-item .unread { background: #c05050; color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 999px; margin-left: auto; }
+        @media (max-width: 960px) {
+            .cm-app { grid-template-columns: 1fr; }
+            .cm-sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: 280px; z-index: 200; transform: translateX(-102%); transition: transform 0.25s; box-shadow: 8px 0 32px rgba(0,0,0,0.5); padding-top: 56px; }
+            .cm-sidebar.open { transform: translateX(0); }
+            .cm-sidebar-toggle { display: flex; align-items: center; justify-content: center; }
+            .cm-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 199; }
+            .cm-backdrop.show { display: block; }
+            #msgSplit { grid-template-columns: 1fr !important; }
+        }
+    </style>
+</head>
+<body>
+<input type="file" id="filePick" accept="image/jpeg,image/png,image/gif,image/webp" multiple>
+<div class="cm-backdrop" id="sidebarBackdrop"></div>
+<button type="button" class="cm-sidebar-toggle" id="sidebarToggle" aria-label="打开菜单"><i class="fas fa-bars"></i></button>
+
+<div class="cm-app">
+    <header class="cm-header">
+        <a href="{% url 'lead' %}" class="cm-brand"><i class="fas fa-compass"></i> 导航</a>
+        <div class="cm-search">
+            <i class="fas fa-search"></i>
+            <input type="search" id="globalSearch" placeholder="搜索帖子、用户名…" autocomplete="off">
+        </div>
+        <div class="cm-header-user">
+            <img src="{{ user_avatar }}" alt="">
+            <span>{{ username }}</span>
+        </div>
+    </header>
+
+    <aside class="cm-sidebar" id="sidebar">
+        <div class="cm-nav-h">内容</div>
+        <button type="button" class="cm-nav-btn active" data-scope="all" data-panel="feed"><i class="fas fa-house"></i> 发现</button>
+        <button type="button" class="cm-nav-btn" data-panel="composer"><i class="fas fa-pen"></i> 发帖</button>
+        <button type="button" class="cm-nav-btn" data-scope="featured" data-panel="feed"><i class="fas fa-star"></i> 精选</button>
+        <button type="button" class="cm-nav-btn" data-scope="subscription" data-panel="feed"><i class="fas fa-rss"></i> 订阅动态</button>
+        <div class="cm-nav-h">互动</div>
+        <button type="button" class="cm-nav-btn" data-panel="messages"><i class="fas fa-envelope"></i> 私信</button>
+        <button type="button" class="cm-nav-btn" data-panel="rank"><i class="fas fa-trophy"></i> 排行榜</button>
+        <button type="button" class="cm-nav-btn" data-panel="follow"><i class="fas fa-user-plus"></i> 关注用户</button>
+        <div class="cm-nav-h">我的</div>
+        <button type="button" class="cm-nav-btn" data-scope="bookmarks" data-panel="feed"><i class="fas fa-bookmark"></i> 收藏</button>
+        <button type="button" class="cm-nav-btn" data-scope="history" data-panel="feed"><i class="fas fa-clock-rotate-left"></i> 浏览记录</button>
+        <button type="button" class="cm-nav-btn" data-panel="member"><i class="fas fa-id-card"></i> 会员中心</button>
+        <a href="{% url 'community_analytics' %}" class="cm-nav-btn"><i class="fas fa-chart-line"></i> 数据看板</a>
+    </aside>
+
+    <main class="cm-main">
+        <div id="panel-feed" class="cm-panel is-visible">
+            <div class="cm-composer" id="composerBox">
+                <textarea id="composerBody" placeholder="发一条动态，晒图、吐槽、推书都行…"></textarea>
+                <div class="cm-preview-row" id="imgPreview"></div>
+                <div class="cm-toolbar">
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <button type="button" class="cm-tool-btn" id="btnPickImg" title="图片"><i class="fas fa-image"></i></button>
+                        <button type="button" class="cm-tool-btn" id="btnEmoji" title="表情">😊</button>
+                    </div>
+                </div>
+                <div class="cm-emoji-panel" id="emojiPanel"></div>
+                <div class="cm-composer-actions">
+                    <button type="button" class="cm-btn" id="btnPublish"><i class="fas fa-paper-plane"></i> 发布</button>
+                </div>
+            </div>
+            <p class="cm-msg" id="feedHint" style="padding:0 0 10px;font-size:13px;color:#7a8a72;"></p>
+            <div id="feed"></div>
+            <div class="cm-loadmore" id="loadMoreWrap" style="display:none;">
+                <button type="button" class="cm-btn cm-btn-ghost" id="btnLoadMore">加载更多</button>
+            </div>
+            <p class="cm-msg" id="feedEmpty" style="display:none;">暂无内容</p>
+        </div>
+
+        <div id="panel-messages" class="cm-panel">
+            <div class="cm-panel-title"><i class="fas fa-comments"></i> 私信</div>
+            <div id="msgSplit" style="display:grid;grid-template-columns:1fr 1.2fr;gap:12px;">
+                <div id="msgInbox"></div>
+                <div>
+                    <div id="msgPeerTitle" style="font-weight:700;margin-bottom:8px;color:#b8d8a8;"></div>
+                    <div class="cm-msg-thread" id="msgThread"></div>
+                    <textarea id="msgInput" placeholder="输入消息…" style="width:100%;min-height:72px;padding:10px;border-radius:10px;border:1px solid rgba(90,120,85,0.4);background:rgba(8,12,10,0.7);color:#eee;"></textarea>
+                    <div style="margin-top:8px;"><button type="button" class="cm-btn" id="msgSendBtn">发送</button></div>
+                </div>
+            </div>
+            <p class="cm-msg" id="msgEmpty" style="display:none;">暂无私信，在「关注用户」里找到伙伴开始聊天</p>
+        </div>
+
+        <div id="panel-rank" class="cm-panel">
+            <div class="cm-panel-title"><i class="fas fa-trophy"></i> 排行榜</div>
+            <div id="rankContent"></div>
+        </div>
+
+        <div id="panel-follow" class="cm-panel">
+            <div class="cm-panel-title"><i class="fas fa-user-plus"></i> 关注用户</div>
+            <div class="cm-search" style="max-width:100%;margin-bottom:12px;">
+                <i class="fas fa-search"></i>
+                <input type="search" id="userSearch" placeholder="搜索用户名…">
+            </div>
+            <div id="userSearchResults"></div>
+            <h4 style="margin:18px 0 10px;color:#9dc88a;font-size:14px;">我已关注</h4>
+            <div id="followList"></div>
+        </div>
+
+        <div id="panel-member" class="cm-panel">
+            <div class="cm-panel-title"><i class="fas fa-id-card"></i> 会员中心</div>
+            <p style="color:#8a9a82;font-size:14px;margin-bottom:16px;">账号与增值服务入口（与平台个人中心互通）</p>
+            <div class="cm-member-cards">
+                <a class="cm-member-card" href="{{ fourth_page_url }}"><i class="fas fa-user-astronaut"></i><div><strong>个人中心</strong><br><span style="font-size:12px;color:#8a9a82;">资料 · 头像 · 反馈</span></div></a>
+                <a class="cm-member-card" href="{{ analytics_url }}"><i class="fas fa-chart-pie"></i><div><strong>交流数据看板</strong><br><span style="font-size:12px;color:#8a9a82;">词频 · 活跃 · 趋势</span></div></a>
+            </div>
+        </div>
+
+        <div id="panel-composer" class="cm-panel"></div>
+    </main>
+</div>
+
+<script>
+(function () {
+    'use strict';
+    var API = {
+        posts: "{% url 'community_api_posts' %}",
+        post: "{% url 'community_api_post_create' %}",
+        repost: "{% url 'community_api_repost' %}",
+        comments: "{% url 'community_api_comments' %}",
+        comment: "{% url 'community_api_comment_create' %}",
+        postLike: "{% url 'community_api_post_like' %}",
+        commentLike: "{% url 'community_api_comment_like' %}",
+        upload: "{% url 'upload_community_image' %}",
+        recordView: "{% url 'community_api_record_view' %}",
+        bookmark: "{% url 'community_api_bookmark' %}",
+        follow: "{% url 'community_api_follow' %}",
+        followList: "{% url 'community_api_follow_list' %}",
+        users: "{% url 'community_api_users_search' %}",
+        leaderboard: "{% url 'community_api_leaderboard' %}",
+        msgInbox: "{% url 'community_api_messages_inbox' %}",
+        msgThread: "{% url 'community_api_messages_thread' %}",
+        msgSend: "{% url 'community_api_messages_send' %}"
+    };
+
+    var currentScope = 'all';
+    var searchQuery = '';
+    var viewedPosts = {};
+    var currentPanel = 'feed';
+    var msgPeerId = null;
+    var pendingImages = [];
+    var EMOJIS = ['😀','😂','🤣','😊','😍','🥰','😘','😎','🤔','😭','👍','👎','❤️','🔥','🎉','✨','💯','🙏','💪','🌟','📚','✍️','☕','🌙','🥺','😤','💔','🌈','⚡','🍉','🐶','🐱','👀','💬','🫶','🙌'];
+
+    var ep = document.getElementById('emojiPanel');
+    EMOJIS.forEach(function (em) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = em;
+        b.addEventListener('click', function () {
+            document.getElementById('composerBody').value += em;
+        });
+        ep.appendChild(b);
+    });
+    document.getElementById('btnEmoji').addEventListener('click', function () { ep.classList.toggle('open'); });
+    document.getElementById('btnPickImg').addEventListener('click', function () { document.getElementById('filePick').click(); });
+    document.getElementById('filePick').addEventListener('change', function (e) {
+        var files = e.target.files;
+        if (!files || !files.length) return;
+        var left = 9 - pendingImages.length;
+        if (left <= 0) { alert('最多 9 张图'); e.target.value = ''; return; }
+        for (var i = 0; i < Math.min(files.length, left); i++) {
+            (function (file) {
+                var fd = new FormData();
+                fd.append('image', file);
+                fetch(API.upload, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+                    if (j.code === 200) { pendingImages.push(j.url); renderPreview(); }
+                });
+            })(files[i]);
+        }
+        e.target.value = '';
+    });
+    function renderPreview() {
+        var row = document.getElementById('imgPreview');
+        row.innerHTML = '';
+        pendingImages.forEach(function (url) {
+            var wrap = document.createElement('div');
+            wrap.className = 'cm-preview-item';
+            wrap.innerHTML = '<img src="' + url + '" alt=""><button type="button">×</button>';
+            wrap.querySelector('button').addEventListener('click', function () {
+                pendingImages = pendingImages.filter(function (u) { return u !== url; });
+                renderPreview();
+            });
+            row.appendChild(wrap);
+        });
+    }
+
+    function esc(s) {
+        if (s == null) return '';
+        var d = document.createElement('div');
+        d.textContent = String(s);
+        return d.innerHTML;
+    }
+    function imgGridHtml(urls, cls) {
+        if (!urls || !urls.length) return '';
+        cls = cls || 'cm-img-grid';
+        var n = urls.length;
+        if (n === 1) cls += ' cols-1';
+        else if (n === 2 || n === 4) cls += ' cols-2';
+        var h = '<div class="' + cls + '">';
+        urls.forEach(function (u) { h += '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt=""></a>'; });
+        return h + '</div>';
+    }
+    function jsonPost(url, body) {
+        return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}), credentials: 'same-origin' }).then(function (r) { return r.json(); });
+    }
+
+    var page = 1, totalPages = 1, loading = false;
+    function setFeedHint() {
+        var t = document.getElementById('feedHint');
+        var map = { all: '全部动态', featured: '精选内容', subscription: '你关注的人的动态', bookmarks: '我收藏的帖子', history: '最近浏览过的帖子' };
+        t.textContent = map[currentScope] || '';
+    }
+    function loadPosts(reset) {
+        if (loading) return;
+        loading = true;
+        if (reset) page = 1;
+        var u = API.posts + '?page=' + page + '&page_size=12&scope=' + encodeURIComponent(currentScope) + '&q=' + encodeURIComponent(searchQuery);
+        fetch(u, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+            loading = false;
+            if (j.code !== 200) {
+                document.getElementById('feed').innerHTML = '<p class="cm-msg cm-error">' + esc(j.msg || '加载失败') + '</p>';
+                return;
+            }
+            totalPages = j.total_pages || 1;
+            var el = document.getElementById('feed');
+            if (reset) el.innerHTML = '';
+            (j.data || []).forEach(function (p) { el.appendChild(renderPost(p)); });
+            document.getElementById('feedEmpty').style.display = (j.total === 0) ? 'block' : 'none';
+            document.getElementById('loadMoreWrap').style.display = (page < totalPages) ? 'block' : 'none';
+        }).catch(function () { loading = false; document.getElementById('feed').innerHTML = '<p class="cm-msg cm-error">网络错误</p>'; });
+    }
+
+    function recordView(pid) {
+        if (viewedPosts[pid]) return;
+        viewedPosts[pid] = true;
+        jsonPost(API.recordView, { post_id: pid });
+    }
+
+    function renderPost(p) {
+        recordView(p.id);
+        var div = document.createElement('div');
+        div.className = 'cm-post';
+        div.dataset.postId = p.id;
+        var html = '<div class="cm-post-head"><img src="' + esc(p.author.avatar) + '" alt=""><div class="cm-post-meta">';
+        html += '<div class="name">' + esc(p.author.username);
+        if (p.is_featured) html += '<span class="cm-badge">精选</span>';
+        html += '</div><div class="time">' + esc(p.created_at) + '</div></div></div>';
+        if (p.content) html += '<div class="cm-post-body">' + esc(p.content) + '</div>';
+        if (p.image_urls && p.image_urls.length) html += imgGridHtml(p.image_urls, 'cm-img-grid');
+        if (p.repost_of) {
+            html += '<div class="cm-repost-box"><div class="rp-label"><i class="fas fa-retweet"></i> 转发自</div>';
+            html += '<div class="rp-author">' + esc(p.repost_of.author.username) + ' · ' + esc(p.repost_of.created_at) + '</div>';
+            if (p.repost_of.content) html += '<div class="rp-content">' + esc(p.repost_of.content) + '</div>';
+            if (p.repost_of.image_urls && p.repost_of.image_urls.length) html += imgGridHtml(p.repost_of.image_urls, 'cm-img-grid cm-img-grid-sm');
+            if (!p.repost_of.content && (!p.repost_of.image_urls || !p.repost_of.image_urls.length)) html += '<div class="rp-content">（无正文）</div>';
+            html += '</div>';
+        }
+        html += '<div class="cm-actions">';
+        html += '<button type="button" class="btn-like' + (p.liked ? ' liked' : '') + '" data-pid="' + p.id + '"><i class="fas fa-heart"></i> <span class="lc">' + (p.like_count || 0) + '</span></button>';
+        html += '<button type="button" class="btn-cmt" data-pid="' + p.id + '"><i class="fas fa-comment"></i> ' + (p.comment_count || 0) + '</button>';
+        html += '<button type="button" class="btn-repost" data-pid="' + p.id + '"><i class="fas fa-retweet"></i> ' + (p.repost_count || 0) + '</button>';
+        html += '<button type="button" class="btn-bookmark' + (p.bookmarked ? ' bookmarked' : '') + '" data-pid="' + p.id + '"><i class="fas fa-bookmark"></i> 收藏</button>';
+        html += '</div><div class="cm-comments" id="cmt-' + p.id + '"></div>';
+        div.innerHTML = html;
+        div.querySelector('.btn-like').addEventListener('click', function (e) {
+            var btn = e.currentTarget, pid = parseInt(btn.getAttribute('data-pid'), 10);
+            jsonPost(API.postLike, { post_id: pid }).then(function (j) {
+                if (j.code !== 200) return;
+                btn.classList.toggle('liked', j.liked);
+                btn.querySelector('.lc').textContent = j.like_count;
+            });
+        });
+        div.querySelector('.btn-cmt').addEventListener('click', function () { toggleComments(p.id, div); });
+        div.querySelector('.btn-repost').addEventListener('click', function () {
+            var quote = window.prompt('转发附言（可选）：', '') || '';
+            jsonPost(API.repost, { original_id: p.id, quote: quote.trim() }).then(function (j) {
+                if (j.code !== 200) { alert(j.msg || '失败'); return; }
+                if (currentScope === 'all') document.getElementById('feed').insertBefore(renderPost(j.post), document.getElementById('feed').firstChild);
+            });
+        });
+        div.querySelector('.btn-bookmark').addEventListener('click', function (e) {
+            var btn = e.currentTarget;
+            var act = btn.classList.contains('bookmarked') ? 'unsave' : 'save';
+            jsonPost(API.bookmark, { post_id: p.id, action: act }).then(function (j) {
+                if (j.code !== 200) return;
+                btn.classList.toggle('bookmarked', j.bookmarked);
+            });
+        });
+        return div;
+    }
+
+    function refreshCommentsPanel(postId) {
+        var box = document.getElementById('cmt-' + postId);
+        if (!box) return;
+        box.innerHTML = '<p class="cm-msg" style="padding:8px;">加载中…</p>';
+        fetch(API.comments + '?post_id=' + postId, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+            if (j.code !== 200) { box.innerHTML = '<p class="cm-error">' + esc(j.msg) + '</p>'; return; }
+            box.innerHTML = '';
+            box.appendChild(renderCommentTree(j.data || [], postId));
+        });
+    }
+    function toggleComments(postId, postEl) {
+        var box = postEl.querySelector('#cmt-' + postId);
+        if (!box) return;
+        box.classList.toggle('open');
+        if (box.classList.contains('open')) refreshCommentsPanel(postId);
+    }
+    function buildTree(flat) {
+        var byId = {}, roots = [];
+        flat.forEach(function (c) { byId[c.id] = { node: c, children: [] }; });
+        flat.forEach(function (c) {
+            if (c.parent_id == null) roots.push(byId[c.id]);
+            else if (byId[c.parent_id]) byId[c.parent_id].children.push(byId[c.id]);
+            else roots.push(byId[c.id]);
+        });
+        return roots;
+    }
+    function renderCommentTree(flat, postId) {
+        var wrap = document.createElement('div');
+        var tree = buildTree(flat);
+        function walk(items, container, depth) {
+            items.forEach(function (item) {
+                container.appendChild(renderOneComment(item.node, postId, depth));
+                if (item.children.length) {
+                    var nest = document.createElement('div');
+                    nest.className = 'cm-nested';
+                    walk(item.children, nest, depth + 1);
+                    container.appendChild(nest);
+                }
+            });
+        }
+        walk(tree, wrap, 0);
+        var composer = document.createElement('div');
+        composer.className = 'cm-comment';
+        composer.innerHTML = '<textarea placeholder="写评论…"></textarea><div class="cm-composer-actions" style="margin-top:6px;"><button type="button" class="cm-btn cm-btn-sm">发送</button></div>';
+        composer.querySelector('.cm-btn').addEventListener('click', function () {
+            var ta = composer.querySelector('textarea'), t = (ta.value || '').trim();
+            if (!t) return;
+            jsonPost(API.comment, { post_id: postId, content: t }).then(function (j) {
+                if (j.code !== 200) { alert(j.msg); return; }
+                ta.value = '';
+                refreshCommentsPanel(postId);
+            });
+        });
+        wrap.appendChild(composer);
+        return wrap;
+    }
+    function renderOneComment(c, postId, depth) {
+        var div = document.createElement('div');
+        div.className = 'cm-comment';
+        div.style.marginLeft = (Math.min(depth, 6) * 8) + 'px';
+        div.innerHTML = '<div class="c-head"><strong>' + esc(c.author.username) + '</strong> <span>' + esc(c.created_at) + '</span></div>' +
+            '<div class="c-text">' + esc(c.content) + '</div>' +
+            '<div style="margin-top:6px;"><button type="button" class="cm-btn cm-btn-sm cm-btn-ghost btn-clike' + (c.liked ? ' liked' : '') + '"><i class="fas fa-heart"></i> ' + (c.like_count || 0) + '</button> ' +
+            '<button type="button" class="cm-btn cm-btn-sm cm-btn-ghost btn-reply">回复</button></div>' +
+            '<div class="cm-comment-reply" style="display:none;"></div>';
+        div.querySelector('.btn-clike').addEventListener('click', function () {
+            jsonPost(API.commentLike, { comment_id: c.id }).then(function (j) {
+                if (j.code !== 200) return;
+                var b = div.querySelector('.btn-clike');
+                b.classList.toggle('liked', j.liked);
+                b.innerHTML = '<i class="fas fa-heart"></i> ' + j.like_count;
+            });
+        });
+        div.querySelector('.btn-reply').addEventListener('click', function () {
+            var r = div.querySelector('.cm-comment-reply');
+            if (r.style.display === 'block') { r.style.display = 'none'; return; }
+            r.style.display = 'block';
+            if (!r.dataset.ok) {
+                r.dataset.ok = '1';
+                r.innerHTML = '<textarea placeholder="回复…"></textarea><div style="margin-top:6px;"><button type="button" class="cm-btn cm-btn-sm">发送</button></div>';
+                r.querySelector('.cm-btn').addEventListener('click', function () {
+                    var ta = r.querySelector('textarea'), t = (ta.value || '').trim();
+                    if (!t) return;
+                    jsonPost(API.comment, { post_id: postId, parent_id: c.id, content: t }).then(function (j) {
+                        if (j.code !== 200) { alert(j.msg); return; }
+                        refreshCommentsPanel(postId);
+                    });
+                });
+            }
+        });
+        return div;
+    }
+
+    document.getElementById('btnPublish').addEventListener('click', function () {
+        var ta = document.getElementById('composerBody'), t = (ta.value || '').trim();
+        if (!t && !pendingImages.length) { alert('请输入文字或添加图片'); return; }
+        jsonPost(API.post, { content: t, images: pendingImages.slice() }).then(function (j) {
+            if (j.code !== 200) { alert(j.msg || '失败'); return; }
+            ta.value = '';
+            pendingImages = [];
+            renderPreview();
+            ep.classList.remove('open');
+            document.getElementById('feed').insertBefore(renderPost(j.post), document.getElementById('feed').firstChild);
+            document.getElementById('feedEmpty').style.display = 'none';
+        });
+    });
+    document.getElementById('btnLoadMore').addEventListener('click', function () {
+        if (page >= totalPages) return;
+        page += 1;
+        loadPosts(false);
+    });
+
+    function showPanel(name) {
+        currentPanel = name;
+        document.querySelectorAll('.cm-panel').forEach(function (el) { el.classList.remove('is-visible'); });
+        var map = { feed: 'panel-feed', messages: 'panel-messages', rank: 'panel-rank', follow: 'panel-follow', member: 'panel-member', composer: 'panel-feed' };
+        var id = map[name] || 'panel-feed';
+        var el = document.getElementById(id);
+        if (el) el.classList.add('is-visible');
+        var composerBox = document.getElementById('composerBox');
+        if (composerBox) composerBox.style.display = (name === 'feed' || name === 'composer') ? 'block' : 'none';
+        var fh = document.getElementById('feedHint');
+        if (fh) fh.style.display = (name === 'feed' || name === 'composer') ? 'block' : 'none';
+        if (name === 'messages') loadMessagesInbox();
+        if (name === 'rank') loadRank();
+        if (name === 'follow') { loadFollowList(); doUserSearch(); }
+        if (name === 'composer') {
+            document.getElementById('composerBody').focus();
+            document.getElementById('composerBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+
+    function loadRank() {
+        fetch(API.leaderboard, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+            if (j.code !== 200) return;
+            var d = j.data, h = '';
+            h += '<div class="cm-rank-block"><h4>发帖榜</h4>';
+            (d.top_authors || []).forEach(function (r, i) {
+                h += '<div class="cm-rank-row"><span>' + (i + 1) + '. ' + esc(r.username) + '</span><span>' + r.post_count + ' 帖</span></div>';
+            });
+            h += '</div><div class="cm-rank-block"><h4>热门帖（获赞）</h4>';
+            (d.top_liked_posts || []).forEach(function (r, i) {
+                h += '<div class="cm-rank-row"><span>' + (i + 1) + '. ' + esc(r.content_preview || '') + '</span><span>❤ ' + r.post_like_count + '</span></div>';
+            });
+            h += '</div>';
+            document.getElementById('rankContent').innerHTML = h || '<p class="cm-msg">暂无数据</p>';
+        });
+    }
+
+    function loadFollowList() {
+        fetch(API.followList, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+            var el = document.getElementById('followList');
+            if (j.code !== 200) { el.innerHTML = ''; return; }
+            el.innerHTML = (j.data || []).map(function (u) {
+                return '<div class="cm-user-row"><img src="' + esc(u.avatar) + '" alt=""><div style="flex:1">' + esc(u.username) + '</div></div>';
+            }).join('') || '<p class="cm-msg">尚未关注任何人</p>';
+        });
+    }
+    function doUserSearch() {
+        var q = (document.getElementById('userSearch').value || '').trim();
+        fetch(API.users + '?q=' + encodeURIComponent(q), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+            if (j.code !== 200) return;
+            var el = document.getElementById('userSearchResults');
+            el.innerHTML = (j.data || []).map(function (u) {
+                var lbl = u.following ? '已关注' : '+ 关注';
+                return '<div class="cm-user-row"><img src="' + esc(u.avatar) + '" alt=""><div style="flex:1">' + esc(u.username) + '</div>' +
+                    '<button type="button" class="cm-btn cm-btn-sm cm-btn-ghost follow-btn" data-uid="' + u.id + '" data-f="' + (u.following ? '1' : '0') + '">' + lbl + '</button></div>';
+            }).join('') || '<p class="cm-msg">无匹配用户</p>';
+            el.querySelectorAll('.follow-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var uid = parseInt(btn.getAttribute('data-uid'), 10);
+                    var unfollow = btn.getAttribute('data-f') === '1';
+                    jsonPost(API.follow, { user_id: uid, action: unfollow ? 'unfollow' : 'follow' }).then(function (r) {
+                        if (r.code !== 200) return;
+                        btn.setAttribute('data-f', r.following ? '1' : '0');
+                        btn.textContent = r.following ? '已关注' : '+ 关注';
+                        loadFollowList();
+                    });
+                });
+            });
+        });
+    }
+    document.getElementById('userSearch').addEventListener('input', function () { clearTimeout(window._usT); window._usT = setTimeout(doUserSearch, 320); });
+
+    function loadMessagesInbox() {
+        fetch(API.msgInbox, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+            var box = document.getElementById('msgInbox');
+            if (j.code !== 200 || !(j.data || []).length) {
+                document.getElementById('msgEmpty').style.display = 'block';
+                box.innerHTML = '';
+                return;
+            }
+            document.getElementById('msgEmpty').style.display = 'none';
+            box.innerHTML = (j.data || []).map(function (m) {
+                return '<div class="cm-inbox-item" data-uid="' + m.user_id + '"><img src="' + esc(m.avatar) + '" style="width:40px;height:40px;border-radius:50%;object-fit:cover;"><div style="flex:1;min-width:0;"><div style="font-weight:700;">' + esc(m.username) + '</div><div style="font-size:12px;color:#8a9a82;overflow:hidden;text-overflow:ellipsis;">' + esc(m.last_message) + '</div></div>' +
+                    (m.unread ? '<span class="unread">' + m.unread + '</span>' : '') + '</div>';
+            }).join('');
+            box.querySelectorAll('.cm-inbox-item').forEach(function (row) {
+                row.addEventListener('click', function () {
+                    msgPeerId = parseInt(row.getAttribute('data-uid'), 10);
+                    document.getElementById('msgPeerTitle').textContent = '与 ' + row.querySelector('div div').textContent + ' 的对话';
+                    loadMsgThread(msgPeerId);
+                });
+            });
+        });
+    }
+    function loadMsgThread(uid) {
+        fetch(API.msgThread + '?user_id=' + uid, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+            if (j.code !== 200) return;
+            var th = document.getElementById('msgThread');
+            th.innerHTML = (j.data || []).map(function (m) {
+                return '<div class="cm-msg-bubble ' + (m.mine ? 'mine' : 'theirs') + '">' + esc(m.content) + '<div style="font-size:10px;opacity:0.7;margin-top:4px;">' + esc(m.created_at) + '</div></div>';
+            }).join('');
+            th.scrollTop = th.scrollHeight;
+        });
+    }
+    document.getElementById('msgSendBtn').addEventListener('click', function () {
+        if (!msgPeerId) { alert('请先在左侧选择会话'); return; }
+        var t = (document.getElementById('msgInput').value || '').trim();
+        if (!t) return;
+        jsonPost(API.msgSend, { user_id: msgPeerId, content: t }).then(function (j) {
+            if (j.code !== 200) { alert(j.msg || '发送失败'); return; }
+            document.getElementById('msgInput').value = '';
+            loadMsgThread(msgPeerId);
+            loadMessagesInbox();
+        });
+    });
+
+    document.querySelectorAll('.cm-sidebar .cm-nav-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (btn.tagName === 'A') return;
+            document.querySelectorAll('.cm-sidebar .cm-nav-btn').forEach(function (b) { if (b.tagName !== 'A') b.classList.remove('active'); });
+            btn.classList.add('active');
+            var scope = btn.getAttribute('data-scope');
+            var panel = btn.getAttribute('data-panel') || 'feed';
+            if (scope) currentScope = scope;
+            setFeedHint();
+            showPanel(panel);
+            if (panel === 'feed') loadPosts(true);
+            closeSidebarMobile();
+        });
+    });
+
+    document.getElementById('globalSearch').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+            searchQuery = (e.target.value || '').trim();
+            currentScope = 'all';
+            setFeedHint();
+            showPanel('feed');
+            loadPosts(true);
+            document.querySelectorAll('.cm-sidebar .cm-nav-btn').forEach(function (b) { b.classList.remove('active'); });
+            document.querySelector('.cm-sidebar .cm-nav-btn[data-scope="all"]').classList.add('active');
+        }
+    });
+
+    function closeSidebarMobile() {
+        document.getElementById('sidebar').classList.remove('open');
+        document.getElementById('sidebarBackdrop').classList.remove('show');
+    }
+    document.getElementById('sidebarToggle').addEventListener('click', function () {
+        document.getElementById('sidebar').classList.toggle('open');
+        document.getElementById('sidebarBackdrop').classList.toggle('show');
+    });
+    document.getElementById('sidebarBackdrop').addEventListener('click', closeSidebarMobile);
+
+    setFeedHint();
+    loadPosts(true);
+})();
+</script>
+{% include 'includes/ai_assistant.html' with ai_page_name='交流社区' %}
+</body>
+</html>

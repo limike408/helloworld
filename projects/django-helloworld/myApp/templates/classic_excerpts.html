@@ -1,0 +1,414 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>锦墨拾光 · 经典片段 | 灵境书库</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="prefetch" href="{% url 'lead' %}">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', serif;
+            background: linear-gradient(165deg, #141a17 0%, #0a0e0c 55%, #121812 100%);
+            color: #e8dcc8;
+            padding-bottom: 48px;
+        }
+        .ce-top {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            align-items: center;
+            gap: 10px 14px;
+            padding: 14px 18px;
+            background: rgba(18, 22, 19, 0.88);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(200, 170, 120, 0.35);
+        }
+        .ce-top .ce-back-second { justify-self: start; }
+        .ce-top .ce-back-lead { justify-self: end; }
+        .ce-top a {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 18px;
+            border-radius: 999px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background 0.2s, transform 0.15s;
+        }
+        .ce-back-second {
+            background: rgba(150, 110, 70, 0.35);
+            border: 1px solid rgba(210, 175, 110, 0.55);
+            color: #f5ead8;
+        }
+        .ce-back-second:hover { background: rgba(200, 160, 100, 0.42); color: #fff; }
+        .ce-back-lead {
+            background: rgba(40, 55, 45, 0.6);
+            border: 1px solid rgba(130, 160, 130, 0.35);
+            color: #d4e8d4;
+        }
+        .ce-back-lead:hover { background: rgba(55, 75, 60, 0.75); color: #fff; }
+        .ce-top h1 {
+            text-align: center;
+            font-size: clamp(0.92rem, 2.8vw, 1.2rem);
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            color: #f0e4cc;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.45);
+            margin: 0;
+            padding: 0 8px;
+            line-height: 1.3;
+        }
+        .ce-wrap {
+            max-width: 920px;
+            margin: 0 auto;
+            padding: 96px 20px 40px;
+        }
+        .ce-intro {
+            text-align: center;
+            color: #b5a78a;
+            font-size: 0.95rem;
+            line-height: 1.65;
+            margin-bottom: 36px;
+        }
+        .ce-grid {
+            display: grid;
+            gap: 22px;
+        }
+        .ce-card {
+            background: rgba(28, 32, 29, 0.85);
+            border: 1px solid rgba(200, 170, 120, 0.28);
+            border-radius: 18px;
+            padding: 22px 24px 20px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .ce-card:hover {
+            border-color: rgba(220, 190, 130, 0.45);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42);
+        }
+        .ce-card-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 10px 16px;
+            margin-bottom: 14px;
+        }
+        .ce-card-meta .work {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #f2d9a4;
+        }
+        .ce-card-meta .author {
+            font-size: 0.9rem;
+            color: #c4b596;
+        }
+        .ce-tag {
+            font-size: 0.72rem;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: rgba(100, 140, 100, 0.25);
+            border: 1px solid rgba(140, 180, 140, 0.35);
+            color: #a8c4a8;
+        }
+        .ce-card blockquote {
+            margin: 0;
+            padding: 16px 18px;
+            border-left: 4px solid rgba(210, 175, 110, 0.65);
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 0 12px 12px 0;
+            font-size: 1.05rem;
+            line-height: 1.75;
+            color: #efe6d4;
+        }
+        .ce-footnote {
+            margin-top: 40px;
+            text-align: center;
+            font-size: 0.8rem;
+            color: #7a6f58;
+            line-height: 1.6;
+        }
+        .ce-messages {
+            list-style: none;
+            margin: 0 0 20px;
+            padding: 0;
+        }
+        .ce-msg {
+            padding: 12px 16px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            font-size: 0.95rem;
+        }
+        .ce-msg-success {
+            background: rgba(60, 100, 70, 0.45);
+            border: 1px solid rgba(140, 200, 140, 0.45);
+            color: #e0f5e4;
+        }
+        .ce-msg-error {
+            background: rgba(120, 50, 45, 0.45);
+            border: 1px solid rgba(220, 120, 110, 0.45);
+            color: #ffe8e6;
+        }
+        .ce-msg-info {
+            background: rgba(50, 60, 80, 0.4);
+            border: 1px solid rgba(140, 160, 200, 0.35);
+            color: #e0e8f0;
+        }
+        .ce-upload-panel {
+            background: rgba(28, 32, 29, 0.75);
+            border: 1px solid rgba(200, 170, 120, 0.3);
+            border-radius: 16px;
+            padding: 18px 20px 20px;
+            margin-bottom: 32px;
+        }
+        .ce-upload-panel h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #e8d4a8;
+            margin-bottom: 10px;
+        }
+        .ce-upload-panel p {
+            font-size: 0.85rem;
+            color: #a89878;
+            line-height: 1.6;
+            margin-bottom: 14px;
+        }
+        .ce-upload-row {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .ce-field-rows {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+        .ce-field-row {
+            padding: 16px 16px 18px;
+            border-radius: 14px;
+            background: rgba(0, 0, 0, 0.22);
+            border: 1px solid rgba(200, 170, 120, 0.22);
+        }
+        .ce-field-row-top {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 12px;
+        }
+        .ce-btn-remove {
+            padding: 6px 12px;
+            font-size: 0.78rem;
+            color: #c8a898;
+            background: transparent;
+            border: 1px solid rgba(180, 140, 120, 0.4);
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .ce-btn-remove:hover {
+            color: #f0d4c8;
+            border-color: rgba(220, 160, 140, 0.55);
+        }
+        .ce-form-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px 14px;
+            margin-bottom: 12px;
+        }
+        @media (max-width: 720px) {
+            .ce-form-grid { grid-template-columns: 1fr; }
+        }
+        .ce-field-row label.ce-lbl {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #c4b896;
+        }
+        .ce-input {
+            width: 100%;
+            padding: 10px 12px;
+            font-size: 0.92rem;
+            color: #efe6d4;
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(200, 170, 120, 0.35);
+            border-radius: 10px;
+        }
+        .ce-input::placeholder { color: #6a6050; }
+        .ce-input:focus {
+            outline: none;
+            border-color: rgba(220, 190, 130, 0.55);
+            box-shadow: 0 0 0 2px rgba(200, 170, 100, 0.12);
+        }
+        label.ce-lbl-full {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #c4b896;
+        }
+        .ce-excerpt {
+            min-height: 120px;
+            resize: vertical;
+            line-height: 1.65;
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', serif;
+        }
+        .ce-btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #e8d4b8;
+            background: rgba(80, 70, 50, 0.35);
+            border: 1px solid rgba(200, 170, 120, 0.45);
+            border-radius: 999px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .ce-btn-secondary:hover {
+            background: rgba(100, 90, 65, 0.5);
+        }
+        .ce-upload-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+        }
+        .ce-upload-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 22px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #1a1510;
+            background: linear-gradient(165deg, #d4b87c, #a08040);
+            border: none;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: filter 0.2s, transform 0.15s;
+        }
+        .ce-upload-btn:hover {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+        }
+        .ce-upload-badge {
+            display: inline-block;
+            font-size: 0.75rem;
+            color: #8fbc8f;
+            margin-left: 8px;
+        }
+        @media (max-width: 640px) {
+            .ce-top {
+                grid-template-columns: 1fr;
+                justify-items: stretch;
+            }
+            .ce-top h1 { order: -1; padding-bottom: 4px; }
+            .ce-top .ce-back-second,
+            .ce-top .ce-back-lead { justify-self: center; }
+        }
+    </style>
+</head>
+<body>
+    <header class="ce-top">
+        <a href="{% url 'secondPage' %}" class="ce-back-second"><i class="fas fa-book-open"></i> 灵境书库</a>
+        <h1><i class="fas fa-quote-right" style="opacity:.85;"></i> 锦墨拾光 · 经典片段</h1>
+        <a href="{% url 'lead' %}" class="ce-back-lead"><i class="fas fa-compass"></i> 导航中心</a>
+    </header>
+
+    <main class="ce-wrap">
+        {% if messages %}
+        <ul class="ce-messages">
+            {% for message in messages %}
+            <li class="ce-msg {% if message.tags == 'success' %}ce-msg-success{% elif message.tags == 'error' %}ce-msg-error{% else %}ce-msg-info{% endif %}">{{ message }}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+
+        <section class="ce-upload-panel" aria-label="添加经典片段">
+            <h2><i class="fas fa-pen-fancy"></i> 添加片段</h2>
+            <p>填写作品名、片段正文（必填）；作者、类型选填。可点「再加一条」一次添加多条，提交后<strong>追加</strong>到下方列表并保存到服务器。</p>
+            <form method="post" action="{% url 'classic_excerpts_add' %}" class="ce-upload-row">
+                {% csrf_token %}
+                <div id="ce-field-rows" class="ce-field-rows">
+                    <div class="ce-field-row">
+                        <div class="ce-field-row-top">
+                            <button type="button" class="ce-btn-remove" title="清空本条或删除本行">移除本行</button>
+                        </div>
+                        <div class="ce-form-grid">
+                            <label class="ce-lbl">作品名
+                                <input type="text" name="work" class="ce-input" maxlength="200" autocomplete="off" placeholder="例如：诡秘之主">
+                            </label>
+                            <label class="ce-lbl">作者
+                                <input type="text" name="author" class="ce-input" maxlength="120" autocomplete="off" placeholder="可空">
+                            </label>
+                            <label class="ce-lbl">类型
+                                <input type="text" name="tag" class="ce-input" maxlength="80" autocomplete="off" placeholder="如：玄幻 · 可空">
+                            </label>
+                        </div>
+                        <label class="ce-lbl-full">片段正文
+                            <textarea name="excerpt" class="ce-input ce-excerpt" rows="5" maxlength="8000" placeholder="摘录原文或名句…"></textarea>
+                        </label>
+                    </div>
+                </div>
+                <div class="ce-upload-actions">
+                    <button type="button" id="ce-add-row" class="ce-btn-secondary"><i class="fas fa-plus"></i> 再加一条</button>
+                    <button type="submit" class="ce-upload-btn"><i class="fas fa-plus-circle"></i> 添加到底部列表</button>
+                    {% if has_custom_excerpts %}<span class="ce-upload-badge"><i class="fas fa-database"></i> 已保存过自定义数据</span>{% endif %}
+                </div>
+            </form>
+        </section>
+
+        <p class="ce-intro">收录广为流传的网络小说名句与段落，便于重温那些刻在读者记忆里的瞬间。未添加过自定义内容时使用内置示例；添加后以合并后的列表为准。</p>
+        <div class="ce-grid">
+            {% for item in excerpts %}
+            <article class="ce-card">
+                <div class="ce-card-meta">
+                    <span class="work">《{{ item.work }}》</span>
+                    <span class="author">{{ item.author }}</span>
+                    {% if item.tag %}<span class="ce-tag">{{ item.tag }}</span>{% endif %}
+                </div>
+                <blockquote>「{{ item.excerpt }}」</blockquote>
+            </article>
+            {% empty %}
+            <p class="ce-intro">暂无片段数据。</p>
+            {% endfor %}
+        </div>
+        <p class="ce-footnote">引文著作权归原作者与出版方所有 · 本站仅供学习交流展示</p>
+    </main>
+
+{% include 'includes/ai_assistant.html' with ai_page_name='经典片段' %}
+    <script>
+    (function () {
+        var rows = document.getElementById('ce-field-rows');
+        var addBtn = document.getElementById('ce-add-row');
+        if (!rows || !addBtn) return;
+        rows.addEventListener('click', function (ev) {
+            var btn = ev.target.closest('.ce-btn-remove');
+            if (!btn) return;
+            var row = btn.closest('.ce-field-row');
+            if (!row) return;
+            if (rows.children.length > 1) row.remove();
+            else row.querySelectorAll('input, textarea').forEach(function (el) { el.value = ''; });
+        });
+        addBtn.addEventListener('click', function () {
+            var first = rows.querySelector('.ce-field-row');
+            if (!first) return;
+            var clone = first.cloneNode(true);
+            clone.querySelectorAll('input, textarea').forEach(function (el) { el.value = ''; });
+            rows.appendChild(clone);
+        });
+    })();
+    </script>
+</body>
+</html>

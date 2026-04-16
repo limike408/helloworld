@@ -1,0 +1,877 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <link rel="prefetch" href="{% url 'lead' %}">
+    <title>网文燃纪·起点飞卢番茄七猫 | 大神星图三级视界</title>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- ECharts -->
+    <script src="{% static 'js/echarts.min.js' %}"></script>
+    <!-- GSAP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: radial-gradient(circle at 10% 20%, #0a0b1a, #010003);
+            font-family: 'Poppins', 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            color: #f0f3ff;
+            overflow-x: hidden;
+        }
+        .particle-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .back-to-lead-fixed {
+            position: fixed;
+            top: 14px;
+            left: 14px;
+            z-index: 10050;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-radius: 999px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            color: #e8f0ff;
+            background: rgba(20, 28, 48, 0.85);
+            border: 1px solid rgba(99, 212, 212, 0.4);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+            transition: transform 0.2s, border-color 0.2s;
+        }
+        .back-to-lead-fixed:hover {
+            transform: translateY(-1px);
+            border-color: #63D4D4;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem 1.8rem;
+            position: relative;
+            z-index: 2;
+        }
+        .hero {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+        .hero h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #FFE6A3, #FFB347, #63D4D4, #9B59B6);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: 3px;
+            text-shadow: 0 0 20px rgba(99,212,212,0.6);
+            animation: titleGlow 2s infinite alternate;
+        }
+        @keyframes titleGlow {
+            0% { filter: drop-shadow(0 0 5px #63D4D4);}
+            100% { filter: drop-shadow(0 0 20px #FFB347);}
+        }
+        .hero p {
+            font-size: 1.2rem;
+            color: #cce5ff;
+            margin-top: 1rem;
+        }
+        /* 时代选择器 (一级) */
+        .era-strip {
+            display: flex;
+            justify-content: center;
+            gap: 1.8rem;
+            flex-wrap: wrap;
+            margin-bottom: 3rem;
+        }
+        .era-card {
+            background: rgba(20, 30, 50, 0.65);
+            backdrop-filter: blur(12px);
+            border-radius: 2rem;
+            padding: 1rem 2rem;
+            width: 220px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            border: 1px solid rgba(99,212,212,0.3);
+        }
+        .era-card:hover {
+            transform: translateY(-10px);
+            border-color: #FFB347;
+            background: rgba(99,212,212,0.2);
+            box-shadow: 0 20px 35px -8px #63D4D4;
+        }
+        .era-card.active {
+            background: linear-gradient(135deg, rgba(99,212,212,0.4), rgba(255,180,71,0.3));
+            border-color: #FFD966;
+            box-shadow: 0 0 20px #63D4D4;
+        }
+        .era-icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+        .era-name { font-size: 1.4rem; font-weight: 700; }
+        .era-year { font-size: 0.8rem; color: #b9e2fa; }
+
+        /* 二级网格 (平台/作家卡片) */
+        .content-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 2rem;
+            margin: 2rem 0 2rem;
+        }
+        .glow-card {
+            background: rgba(12, 20, 30, 0.75);
+            backdrop-filter: blur(8px);
+            border-radius: 1.8rem;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(99,212,212,0.3);
+            cursor: pointer;
+            text-align: center;
+        }
+        .glow-card:hover {
+            transform: translateY(-8px);
+            border-color: #FFB347;
+            box-shadow: 0 20px 35px -8px #FFB347;
+        }
+        .card-img {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            margin: 0 auto 1rem;
+            background: #2c4e6e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 3px solid #63D4D4;
+        }
+        .card-img img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .card-img i {
+            font-size: 3rem;
+            color: #FFD966;
+        }
+        .card-title { font-size: 1.4rem; font-weight: 700; margin: 0.5rem 0; }
+        .card-desc { font-size: 0.85rem; color: #b8d0e8; }
+        .card-badge { margin-top: 0.8rem; background: rgba(99,212,212,0.2); padding: 0.2rem 1rem; border-radius: 20px; display: inline-block; font-size: 0.7rem; }
+
+        /* 可视化图表区 - 增加筛选栏 */
+        .viz-section {
+            margin: 3rem 0;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 2rem;
+            padding: 1.5rem;
+            backdrop-filter: blur(8px);
+            border: 1px solid #63D4D4;
+        }
+        .chart-title { font-size: 1.4rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: space-between; }
+        .chart-filters {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+            padding-bottom: 0.8rem;
+            border-bottom: 1px dashed rgba(99,212,212,0.3);
+        }
+        .filter-chip {
+            background: rgba(30, 45, 60, 0.7);
+            border: 1px solid #4f7a9e;
+            border-radius: 30px;
+            padding: 0.3rem 1rem;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.2s;
+            color: #d4eaff;
+        }
+        .filter-chip.active {
+            background: #FFB347;
+            color: #0a0b1a;
+            border-color: #FFD966;
+            box-shadow: 0 0 8px #FFB347;
+        }
+        .filter-chip:hover {
+            background: #63D4D4;
+            color: #0a0b1a;
+        }
+        .reset-chart {
+            background: rgba(99,212,212,0.2);
+            border-color: #63D4D4;
+        }
+        #trendChart { width: 100%; height: 400px; margin-top: 0.5rem; }
+
+        /* 三级模态框 - 背景模糊图片版 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(0px);
+            z-index: 2000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            transition: backdrop-filter 0.3s;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .modal-bg-blur {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            filter: blur(18px) brightness(0.5);
+            z-index: -1;
+            transition: all 0.3s;
+        }
+        .modal-content {
+            max-width: 650px;
+            width: 90%;
+            background: linear-gradient(145deg, rgba(21,34,46,0.85), rgba(10,17,28,0.9));
+            border-radius: 2rem;
+            padding: 2rem;
+            border: 2px solid #FFB347;
+            box-shadow: 0 0 50px rgba(255,180,71,0.3);
+            text-align: center;
+            animation: modalPop 0.3s ease;
+            max-height: 85vh;
+            overflow-y: auto;
+            backdrop-filter: blur(4px);
+            position: relative;
+            z-index: 2;
+        }
+        @keyframes modalPop {
+            from { opacity: 0; transform: scale(0.9);}
+            to { opacity: 1; transform: scale(1);}
+        }
+        .modal-img {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            margin: 0 auto 1rem;
+            background: #2c4e6e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 3px solid #FFD966;
+            box-shadow: 0 0 20px rgba(255,180,71,0.5);
+            position: relative;
+            z-index: 3;
+        }
+        .modal-img img { width: 100%; height: 100%; object-fit: cover; }
+        .modal-img i { font-size: 4rem; color: #FFD966; }
+        .modal-content h3 { font-size: 2rem; color: #FFE0A3; margin-bottom: 0.5rem; text-shadow: 0 0 8px rgba(0,0,0,0.5); }
+        .modal-content p { line-height: 1.6; text-align: left; margin-top: 1rem; color: #f0f3ff; }
+        .close-modal {
+            background: #63D4D4;
+            border: none;
+            padding: 0.6rem 1.5rem;
+            border-radius: 2rem;
+            font-weight: bold;
+            margin-top: 1.5rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .close-modal:hover { background: #FFB347; transform: scale(1.02); }
+        footer { text-align: center; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid rgba(99,212,212,0.2); font-size: 0.75rem; }
+        @media (max-width: 750px) {
+            .era-card { width: 180px; padding: 0.8rem 1rem;}
+            .hero h1 { font-size: 2.2rem; }
+            .chart-filters { gap: 8px; }
+            .filter-chip { font-size: 0.7rem; padding: 0.2rem 0.8rem; }
+        }
+        
+        /* 评论区样式 - 星空主题 */
+        .comment-section {
+            max-width: 900px;
+            margin: 3rem auto;
+            background: rgba(20, 30, 50, 0.65);
+            backdrop-filter: blur(12px);
+            border-radius: 2rem;
+            padding: 2rem;
+            border: 1px solid rgba(99,212,212,0.2);
+        }
+        .comment-header h3 {
+            color: #FFE6A3;
+            font-size: 1.3rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid rgba(99,212,212,0.2);
+        }
+        .comment-header h3 i {
+            margin-right: 10px;
+            color: #63D4D4;
+        }
+        .comment-input-area {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .comment-input-area textarea {
+            flex: 1;
+            padding: 14px 18px;
+            background: rgba(30, 40, 60, 0.8);
+            border: 1px solid rgba(99,212,212,0.3);
+            border-radius: 12px;
+            color: #f0f3ff;
+            font-size: 14px;
+            resize: none;
+            height: 80px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        .comment-input-area textarea::placeholder {
+            color: #8f9bb0;
+        }
+        .comment-input-area textarea:focus {
+            border-color: #63D4D4;
+        }
+        .submit-btn {
+            padding: 14px 28px;
+            background: linear-gradient(135deg, #63D4D4, #4a9d9d);
+            color: #0a0b1a;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(99,212,212,0.4);
+        }
+        .comment-item {
+            display: flex;
+            gap: 14px;
+            padding: 16px 0;
+            border-bottom: 1px solid rgba(99,212,212,0.1);
+        }
+        .comment-item:last-child {
+            border-bottom: none;
+        }
+        .comment-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #FFE6A3, #FFB347);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #0a0b1a;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .comment-avatar.has-img {
+            padding: 0;
+            background: rgba(20, 30, 50, 0.9);
+            overflow: hidden;
+        }
+        .comment-avatar.has-img img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+            display: block;
+        }
+        .comment-content {
+            flex: 1;
+        }
+        .comment-user {
+            font-weight: 600;
+            color: #63D4D4;
+            margin-bottom: 6px;
+        }
+        .comment-text {
+            color: #cce5ff;
+            line-height: 1.7;
+            font-size: 14px;
+        }
+        .comment-time {
+            color: #8f9bb0;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+        .no-comments {
+            text-align: center;
+            color: #8f9bb0;
+            padding: 40px;
+        }
+        .no-comments i {
+            font-size: 3rem;
+            margin-bottom: 14px;
+            color: #63D4D4;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+<a href="/myApp/lead/" class="back-to-lead-fixed" title="返回导航中心"><i class="fas fa-compass"></i> 返回首页</a>
+<canvas id="particleCanvas" class="particle-canvas"></canvas>
+<div class="container">
+    <div class="hero">
+        <h1><i class="fas fa-bolt"></i> 网文·万界纪元 <i class="fas fa-dragon"></i></h1>
+        <p>起点 | 飞卢 | 番茄 | 七猫 · 大神星图 · 三级燃境</p>
+    </div>
+
+    <!-- 一级时代选择器 -->
+    <div class="era-strip" id="eraStrip"></div>
+
+    <!-- 二级网格 (平台/作家卡片) -->
+    <div id="secondaryGrid" class="content-grid"></div>
+
+    <!-- 可视化图表: 四平台MAU + 市场规模 (交互增强) -->
+    <div class="viz-section">
+        <div class="chart-title">
+            <i class="fas fa-chart-line" style="color:#FFB347"></i>
+            <span>网文市场规模 & 四大平台月活用户增长 (2015-2025)</span>
+        </div>
+        <!-- 图表筛选栏 -->
+        <div class="chart-filters" id="chartFilterBar">
+            <span class="filter-chip active" data-series="market">📊 市场规模</span>
+            <span class="filter-chip active" data-series="qidian">🏆 起点MAU</span>
+            <span class="filter-chip active" data-series="feilu">⚡ 飞卢MAU</span>
+            <span class="filter-chip active" data-series="fanqie">🍅 番茄MAU</span>
+            <span class="filter-chip active" data-series="qimao">🐱 七猫MAU</span>
+            <span class="filter-chip reset-chart" id="resetChartBtn">🔄 重置视图</span>
+        </div>
+        <div id="trendChart"></div>
+        <div style="text-align:right; font-size:0.7rem; margin-top:8px;">💡 点击上方标签筛选曲线 | 拖拽图表区域缩放 | 图例可开关</div>
+    </div>
+
+    <footer>
+        <i class="fas fa-crown"></i> 致敬每一位网文创作者 · 三级星图 燃爆阅览
+    </footer>
+</div>
+
+<!-- 三级模态框 (带模糊背景) -->
+<div id="detailModal" class="modal-overlay">
+    <div class="modal-bg-blur" id="modalBgBlur"></div>
+    <div class="modal-content">
+        <div class="modal-img" id="modalImg"></div>
+        <h3 id="modalTitle">天蚕土豆</h3>
+        <p id="modalDesc">加载中...</p>
+        <button class="close-modal" id="closeModalBtn">⚡ 燃 · 收卷 ⚡</button>
+    </div>
+</div>
+
+<!-- 评论区 -->
+<div class="comment-section">
+    <div class="comment-header">
+        <h3><i class="fas fa-comments"></i> 大神星语</h3>
+    </div>
+    <div class="comment-input-area">
+        <textarea id="commentInput" placeholder="分享你对网文的热爱..."></textarea>
+        <button id="submitComment" class="submit-btn"><i class="fas fa-paper-plane"></i> 发表</button>
+    </div>
+    <div class="comment-list" id="commentList"></div>
+</div>
+
+<script>
+    // ========== 增强版三级数据 (含平台发展历程 + 作家图片) ==========
+    const eraData = {
+        pioneer: {
+            name: "🌱 拓荒纪元",
+            year: "1998-2008",
+            items: [
+                { type: "platform", name: "起点中文网", imgUrl: "/static/assets/img/thirdPage专用图集/起点中文网.png", fallbackIcon: "fas fa-chart-line", desc: "VIP付费制度奠基者，网文商业化先驱.", detail: "2002年成立，2003年推出VIP付费，开创网文商业模式。孕育无数白金大神，作品《斗罗大陆》《斗破苍穹》等现象级IP。起点的发展史就是中国网文的商业化缩影。" },
+                { type: "platform", name: "榕树下", imgUrl: "/static/assets/img/thirdPage专用图集/榕树下.png", fallbackIcon: "fas fa-tree", desc: "网络文学发源地，早期文学圣地.", detail: "1997年成立，承载一代人文学记忆，今何在《悟空传》在此诞生，开启网文实体出版先河。" },
+                { type: "writer", name: "今何在", imgUrl: "/static/assets/img/thirdPage专用图集/今何在.png", fallbackIcon: "fas fa-feather-alt", desc: "《悟空传》现象级作家.", detail: "用解构主义点燃网络文学之火，被誉为网文第一代精神领袖，作品至今影响深远。" }
+            ]
+        },
+        golden: {
+            name: "⚔️ 黄金盛世",
+            year: "2008-2015",
+            items: [
+                { type: "platform", name: "起点中文网", imgUrl: "/static/assets/img/thirdPage专用图集/起点中文网.png", fallbackIcon: "fas fa-chart-line", desc: "白金作家孵化器，奠定网文王朝.", detail: "2008-2015年，起点进入巅峰期，中原五白天蚕土豆、辰东、唐家三少、我吃西红柿、梦入神机统治榜单。作品IP改编热潮初现。" },
+                { type: "platform", name: "飞卢小说网", imgUrl: "/static/assets/img/thirdPage专用图集/飞卢小说网.png", fallbackIcon: "fas fa-fire", desc: "2012年成立，脑洞爽文鼻祖，飞卢风席卷全网.", detail: "飞卢以'二次元、同人、系统流'为核心，独创天榜机制，日更万字，培养妖神级皮卡丘、秦家公子等大神，引领网文快节奏爽文潮流。" },
+                { type: "platform", name: "17k小说网", imgUrl: "/static/assets/img/thirdPage专用图集/17k小说网.png", fallbackIcon: "fas fa-book", desc: "老牌平台，诞生《修罗武神》等经典.", detail: "17k曾与起点分庭抗礼，培养失落叶、烟雨江南等作家，后逐渐转型。" },
+                { type: "writer", name: "天蚕土豆", imgUrl: "/static/assets/img/thirdPage专用图集/天蚕土豆.png", fallbackIcon: "fas fa-crown", desc: "《斗破苍穹》玄幻至高神，全网点击破百亿.", detail: "天蚕土豆，本名李虎。代表作《斗破苍穹》《武动乾坤》《大主宰》。退婚流、异火流开创者，网文史上最具影响力作家之一，作品长期霸占各大榜单，飞卢风鼻祖灵感来源。" },
+                { type: "writer", name: "唐家三少", imgUrl: "/static/assets/img/thirdPage专用图集/唐家三少.png", fallbackIcon: "fas fa-trophy", desc: "《斗罗大陆》系列作家，作家富豪榜榜首.", detail: "唐家三少，连续多年蝉联网络作家富豪榜榜首。《斗罗大陆》系列改编动漫、游戏大获成功，是网文IP商业化最成功的作家之一，创作字数超4000万。" },
+                { type: "writer", name: "辰东", imgUrl: "/static/assets/img/thirdPage专用图集/辰东.png", fallbackIcon: "fas fa-mountain", desc: "《遮天》《完美世界》宏大世界观缔造者.", detail: "辰东以悬念和热血著称，构建'辰东宇宙'，作品动画化播放量破百亿，粉丝称为'坑神'。" },
+                { type: "platform", name: "番茄小说", imgUrl: "/static/assets/img/thirdPage专用图集/番茄小说网.png", fallbackIcon: "fab fa-readme", desc: "2019年崛起，免费阅读颠覆者.", detail: "字节跳动旗下免费阅读平台，日活超8000万，依托算法推荐迅速成为国民级App，捧红《我在精神病院学斩神》等爆款，重塑网文生态。" }
+            ]
+        },
+        explosive: {
+            name: "🔥 多元爆发",
+            year: "2015-至今",
+            items: [
+                { type: "platform", name: "飞卢小说网", imgUrl: "/static/assets/img/thirdPage专用图集/飞卢小说网.png", fallbackIcon: "fas fa-bolt", desc: "脑洞宇宙霸主，天榜大神层出不穷.", detail: "飞卢天榜成为行业风向标，日更过万、题材裂变极快。代表作品《神豪：从零踏上世界巅峰》《综漫：从零开始组建神群》长期霸榜。飞卢风（系统流、数据流、无敌流）被全网模仿。" },
+                { type: "platform", name: "番茄小说", imgUrl: "/static/assets/img/thirdPage专用图集/番茄小说网.png", fallbackIcon: "fab fa-readme", desc: "免费阅读霸主，新作者孵化器.", detail: "2020年后番茄小说日活持续增长，成为网文最大流量池。采用免费+广告模式，降低阅读门槛，大量新生代作者借此平台崭露头角。" },
+                { type: "platform", name: "七猫小说", imgUrl: "/static/assets/img/thirdPage专用图集/七猫中文网.png", fallbackIcon: "fas fa-cat", desc: "免费阅读新势力，主打下沉市场.", detail: "七猫小说2018年上线，通过激励广告和红包裂变迅速扩张，日活超3000万。大量收购版权，与阅文、中文在线合作，成为免费阅读重要一极。" },
+                { type: "writer", name: "会说话的肘子", imgUrl: "/static/assets/img/thirdPage专用图集/会说话的肘子.png", fallbackIcon: "fas fa-laugh", desc: "《大王饶命》破纪录，幽默吐槽流宗师.", detail: "肘子凭借《大王饶命》创造起点中文网首订纪录，幽默反套路风格深受年轻读者喜爱，开创'灵气复苏流'轻喜剧风格。" },
+                { type: "writer", name: "卖报小郎君", imgUrl: "/static/assets/img/thirdPage专用图集/卖报的小郎君.png", fallbackIcon: "fas fa-ghost", desc: "《大奉打更人》现象级破圈作品.", detail: "《大奉打更人》2020年度现象级作品，融合探案、仙侠、轻喜剧，刷新起点多项订阅纪录，影视改编备受期待。" },
+                { type: "trend", name: "飞卢天榜大神群", imgUrl: "/static/assets/img/thirdPage专用图集/飞卢天榜大神群.png", fallbackIcon: "fas fa-users", desc: "妖神级皮卡丘、秦家公子、白魔海…脑洞众神.", detail: "飞卢平台孵化新一代网文大神，以脑洞、系统、快节奏著称。妖神级皮卡丘《综漫：从零开始组建神群》、秦家公子《全球杀戮》、白魔海《神豪》长期霸占天榜，引领飞卢风潮。" }
+            ]
+        }
+    };
+
+    let currentEra = "golden";
+    let chartInstance = null;   // 保存图表实例
+
+    // 渲染一级标签
+    function renderEras() {
+        const container = document.getElementById('eraStrip');
+        container.innerHTML = '';
+        for (const [key, val] of Object.entries(eraData)) {
+            const div = document.createElement('div');
+            div.className = `era-card ${key === currentEra ? 'active' : ''}`;
+            div.innerHTML = `
+                <div class="era-icon">${val.name.charAt(0)}</div>
+                <div class="era-name">${val.name}</div>
+                <div class="era-year">${val.year}</div>
+            `;
+            div.addEventListener('click', () => {
+                currentEra = key;
+                renderEras();
+                renderSecondaryItems();
+                animateCards();
+            });
+            container.appendChild(div);
+        }
+    }
+
+    // 渲染二级卡片
+    function renderSecondaryItems() {
+        const grid = document.getElementById('secondaryGrid');
+        const items = eraData[currentEra].items;
+        grid.innerHTML = '';
+        items.forEach((item) => {
+            const card = document.createElement('div');
+            card.className = 'glow-card';
+            const imgHtml = `<div class="card-img"><img src="${item.imgUrl || '#'}" alt="${item.name}" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none'; this.parentNode.innerHTML='<i class=\'${item.fallbackIcon}\' style=\'font-size:3rem;color:#FFD966;\'></i>'"></div>`;
+            card.innerHTML = `
+                ${imgHtml}
+                <div class="card-title">${item.name}</div>
+                <div class="card-desc">${item.desc}</div>
+                <div class="card-badge"><i class="fas fa-chevron-circle-right"></i> 点击燃爆详情</div>
+            `;
+            card.addEventListener('click', (e) => {
+                e.stopPropagation();
+                showModal(item);
+            });
+            grid.appendChild(card);
+        });
+    }
+
+    // 三级模态框 (背景模糊图片 + 圆形头像)
+    function showModal(item) {
+        const modal = document.getElementById('detailModal');
+        const modalBgBlur = document.getElementById('modalBgBlur');
+        const modalImgDiv = document.getElementById('modalImg');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalDesc = document.getElementById('modalDesc');
+
+        let bgImageUrl = item.imgUrl;
+        if (!bgImageUrl || bgImageUrl === '#') bgImageUrl = null;
+
+        if (bgImageUrl) {
+            modalBgBlur.style.backgroundImage = `url('${bgImageUrl}')`;
+            modalBgBlur.style.backgroundSize = 'cover';
+            modalBgBlur.style.backgroundPosition = 'center';
+        } else {
+            modalBgBlur.style.backgroundImage = 'none';
+        }
+
+        let fullDetail = item.detail;
+        if (item.name === '起点中文网') fullDetail = `📖 起点中文网发展历程：2002年成立，2003年推出VIP付费制度，奠定网文商业模式。孵化了天蚕土豆、辰东、唐家三少等大神，作品《斗罗大陆》《斗破苍穹》《诡秘之主》等成为经典。起点目前仍是付费阅读龙头，IP改编产量最高。`;
+        else if (item.name === '飞卢小说网') fullDetail = `⚡ 飞卢小说网发展历程：2012年成立，独创"飞卢风"--快节奏、系统流、数据流。天榜机制激励作者日更过万。代表作品《全球杀戮》《综漫：从零开始组建神群》《神豪》。飞卢已经成为脑洞爽文的第一阵地，影响全网创作风格。`;
+        else if (item.name === '番茄小说') fullDetail = `🍅 番茄小说发展历程：2019年字节跳动推出，免费阅读+广告模式，依托算法推荐迅速崛起。日活超8000万，捧红《我在精神病院学斩神》《开局地摊卖大力》等爆款。番茄以流量优势吸引大量作者入驻，成为新生代作家的首选平台。`;
+        else if (item.name === '七猫小说') fullDetail = `🐱 七猫小说发展历程：2018年上线，主打免费阅读+激励广告，通过红包裂变迅速扩张。与阅文、中文在线等版权方合作，日活超3000万。七猫在下沉市场表现强劲，是免费阅读领域的重要力量。`;
+        else if (item.name === '天蚕土豆') fullDetail = `👑 天蚕土豆（本名李虎）：代表作《斗破苍穹》《武动乾坤》《大主宰》《元尊》。其作品长期占据各大榜单首位，开创"退婚流""异火流""废柴逆袭"等经典套路。全网点击量数百亿，是玄幻网文无可争议的至高神。其写作风格深刻影响了飞卢及全网作者。`;
+        else if (item.name === '唐家三少') fullDetail = `🏆 唐家三少（本名张威）：代表作《斗罗大陆》系列、《神印王座》《琴帝》。连续多年蝉联网络作家富豪榜榜首，作品《斗罗大陆》动画播放量破百亿，是网文IP商业化的标杆。创作总字数超4000万字，被称为"网文劳模"。`;
+        else if (item.name === '辰东') fullDetail = `⛰️ 辰东（本名杨振东）：代表作《神墓》《遮天》《完美世界》《圣墟》。以宏大世界观、悬念迭起著称，构建"辰东宇宙"。作品多次登顶百度搜索风云榜，动画改编热度极高，粉丝粘性极强。`;
+        else if (item.name === '会说话的肘子') fullDetail = `😂 会说话的肘子：代表作《大王饶命》《夜的命名术》。其中《大王饶命》创下起点中文网首订纪录，幽默吐槽风格独树一帜，开创"灵气复苏流"轻喜剧风，是新生代作家中的领军人物。`;
+        else if (item.name === '卖报小郎君') fullDetail = `👻 卖报小郎君：代表作《大奉打更人》，融合探案、仙侠、轻喜剧，成为2020年度现象级爆款，刷新起点多项订阅纪录，影视改编备受期待。`;
+        else if (item.name === '飞卢天榜大神群') fullDetail = `🌟 飞卢天榜众神：包括"妖神级皮卡丘"（《综漫：从零开始组建神群》）、"秦家公子"（《全球杀戮》）、"白魔海"（《神豪》）、"神刺"、"酣歌"等。他们以日更过万、极致脑洞著称，天榜作品成为行业风向标，引领飞卢风席卷全网。`;
+
+        modalImgDiv.innerHTML = '';
+        if (item.imgUrl) {
+            const img = document.createElement('img');
+            img.src = item.imgUrl;
+            img.style.width = '100%';
+            img.style.height = '100%';
+            img.style.objectFit = 'cover';
+            img.onerror = () => { modalImgDiv.innerHTML = `<i class="${item.fallbackIcon}" style="font-size:4rem;color:#FFD966;"></i>`; };
+            modalImgDiv.appendChild(img);
+        } else {
+            modalImgDiv.innerHTML = `<i class="${item.fallbackIcon}" style="font-size:4rem;color:#FFD966;"></i>`;
+        }
+        modalTitle.innerHTML = item.name;
+        modalDesc.innerHTML = fullDetail;
+        modal.classList.add('active');
+        gsap.fromTo('.modal-content', { scale: 0.8, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: "back.out" });
+    }
+
+    function closeModal() {
+        document.getElementById('detailModal').classList.remove('active');
+        document.getElementById('modalBgBlur').style.backgroundImage = 'none';
+    }
+
+    function animateCards() {
+        const cards = document.querySelectorAll('.glow-card');
+        gsap.fromTo(cards, { y: 30, opacity: 0, stagger: 0.05 }, { y: 0, opacity: 1, duration: 0.6, stagger: 0.08, ease: "power2.out" });
+    }
+
+    // 粒子背景
+    function initParticles() {
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        let width = window.innerWidth, height = window.innerHeight;
+        let particles = [];
+        const PARTICLE_COUNT = 140;
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+            particles.push({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                radius: Math.random() * 2 + 1,
+                alpha: Math.random() * 0.5 + 0.2,
+                speedX: (Math.random() - 0.5) * 0.3,
+                speedY: (Math.random() - 0.5) * 0.2,
+            });
+        }
+        function draw() {
+            if (!ctx) return;
+            ctx.clearRect(0, 0, width, height);
+            for (let p of particles) {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(99, 212, 212, ${p.alpha})`;
+                ctx.fill();
+                p.x += p.speedX;
+                p.y += p.speedY;
+                if (p.x < 0) p.x = width;
+                if (p.x > width) p.x = 0;
+                if (p.y < 0) p.y = height;
+                if (p.y > height) p.y = 0;
+            }
+            requestAnimationFrame(draw);
+        }
+        draw();
+    }
+
+    // 图表初始化 + 交互筛选
+    function initChart() {
+        const chartDom = document.getElementById('trendChart');
+        chartInstance = echarts.init(chartDom);
+        const years = ['2015', '2016', '2017', '2018', '2019', '2020', '2021', '2022', '2023', '2024', '2025'];
+        const seriesMap = {
+            market: { name: '网文市场规模(亿元)', data: [70, 90, 120, 160, 210, 280, 370, 420, 480, 540, 620], yAxisIndex: 0, color: '#63D4D4', type: 'line' },
+            qidian: { name: '起点MAU(百万人)', data: [12, 14, 16, 18, 20, 22, 23, 24, 25, 26, 27], yAxisIndex: 1, color: '#4CAF50', type: 'line' },
+            feilu: { name: '飞卢MAU(百万人)', data: [0.8, 1.2, 2.0, 3.5, 6.5, 12, 22, 35, 48, 62, 78], yAxisIndex: 1, color: '#FFB347', type: 'line' },
+            fanqie: { name: '番茄MAU(百万人)', data: [0, 0, 0, 0, 2.5, 18, 42, 58, 72, 80, 85], yAxisIndex: 1, color: '#FF5E7E', type: 'line' },
+            qimao: { name: '七猫MAU(百万人)', data: [0, 0, 0, 0, 0, 3, 12, 24, 30, 32, 34], yAxisIndex: 1, color: '#9C27B0', type: 'line' }
+        };
+
+        const allSeries = Object.values(seriesMap).map(s => ({
+            name: s.name,
+            type: s.type,
+            smooth: true,
+            symbol: s.name.includes('市场规模') ? 'circle' : (s.name.includes('起点') ? 'diamond' : (s.name.includes('番茄') ? 'roundRect' : 'circle')),
+            symbolSize: 6,
+            data: s.data,
+            yAxisIndex: s.yAxisIndex,
+            lineStyle: { width: 2.5, color: s.color, shadowBlur: 8 },
+            areaStyle: s.name.includes('市场规模') ? { opacity: 0.15, color: s.color } : undefined,
+            itemStyle: { color: s.color, borderColor: '#fff', borderWidth: 1 }
+        }));
+
+        const option = {
+            backgroundColor: 'transparent',
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: 'rgba(0,0,0,0.7)', borderColor: '#63D4D4', formatter: function(params) {
+                let res = params[0].axisValue + '<br/>';
+                params.forEach(p => { res += `${p.marker} ${p.seriesName}: ${p.value} ${p.seriesName.includes('市场规模') ? '亿元' : '百万人'}<br/>`; });
+                return res;
+            } },
+            legend: { data: allSeries.map(s => s.name), textStyle: { color: '#f0f3ff' }, right: 10, top: 0 },
+            grid: { left: '8%', right: '8%', top: '15%', bottom: '12%', containLabel: true },
+            dataZoom: [{ type: 'inside', start: 0, end: 100 }, { type: 'slider', start: 0, end: 100, bottom: 10, handleSize: '80%', textStyle: { color: '#ccc' } }],
+            xAxis: { type: 'category', data: years, axisLabel: { color: '#b8d8fc', rotate: 30 }, axisLine: { lineStyle: { color: '#63D4D4' } } },
+            yAxis: [
+                { type: 'value', name: '市场规模 (亿元)', nameTextStyle: { color: '#FFD966' }, axisLabel: { color: '#cce5ff' }, splitLine: { lineStyle: { color: '#2e4a6e' } } },
+                { type: 'value', name: '月活用户 (百万人)', nameTextStyle: { color: '#FFB347' }, axisLabel: { color: '#FFE0A3' }, splitLine: { show: false } }
+            ],
+            series: allSeries
+        };
+        chartInstance.setOption(option);
+
+        // 筛选按钮交互
+        const filterChips = document.querySelectorAll('.filter-chip[data-series]');
+        const resetBtn = document.getElementById('resetChartBtn');
+        const seriesStatus = {
+            market: true, qidian: true, feilu: true, fanqie: true, qimao: true
+        };
+        function updateChartByStatus() {
+            const newSeries = [];
+            for (let [key, visible] of Object.entries(seriesStatus)) {
+                if (visible) {
+                    const s = seriesMap[key];
+                    newSeries.push({
+                        name: s.name, type: s.type, smooth: true, symbolSize: 6, data: s.data,
+                        yAxisIndex: s.yAxisIndex, lineStyle: { width: 2.5, color: s.color, shadowBlur: 8 },
+                        areaStyle: s.name.includes('市场规模') ? { opacity: 0.15, color: s.color } : undefined,
+                        itemStyle: { color: s.color, borderColor: '#fff', borderWidth: 1 }
+                    });
+                }
+            }
+            chartInstance.setOption({ series: newSeries }, { notMerge: false });
+        }
+        function refreshFilterUI() {
+            filterChips.forEach(chip => {
+                const seriesKey = chip.getAttribute('data-series');
+                if (seriesStatus[seriesKey]) chip.classList.add('active');
+                else chip.classList.remove('active');
+            });
+        }
+        filterChips.forEach(chip => {
+            chip.addEventListener('click', () => {
+                const key = chip.getAttribute('data-series');
+                seriesStatus[key] = !seriesStatus[key];
+                updateChartByStatus();
+                refreshFilterUI();
+            });
+        });
+        resetBtn.addEventListener('click', () => {
+            for (let k in seriesStatus) seriesStatus[k] = true;
+            updateChartByStatus();
+            refreshFilterUI();
+            chartInstance.dispatchAction({ type: 'dataZoom', start: 0, end: 100 });
+        });
+        window.addEventListener('resize', () => chartInstance.resize());
+    }
+
+    // ========== 评论系统 ==========
+    const COMMENT_PAGE = 'thirdPage';
+    
+    function loadComments() {
+        fetch(`/myApp/getComments/?page=${COMMENT_PAGE}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.code === 200) {
+                    renderComments(data.data);
+                }
+            })
+            .catch(err => console.error('加载评论失败:', err));
+    }
+    
+    function escapeAttr(s) {
+        if (s == null) return '';
+        return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    
+    function commentAvatarHtml(c) {
+        const letter = c.username ? c.username.charAt(0).toUpperCase() : 'U';
+        const url = (c.avatar || '').trim();
+        if (url && url.indexOf('default-avatar') === -1) {
+            return `<div class="comment-avatar has-img"><img src="${escapeAttr(url)}" alt="" onerror="this.onerror=null;this.parentElement.classList.remove('has-img');this.parentElement.textContent='${letter}';"></div>`;
+        }
+        return `<div class="comment-avatar">${letter}</div>`;
+    }
+    
+    function renderComments(comments) {
+        const list = document.getElementById('commentList');
+        if (!comments || comments.length === 0) {
+            list.innerHTML = `
+                <div class="no-comments">
+                    <i class="fas fa-star"></i>
+                    <div>暂无星语，来发表第一条吧！</div>
+                </div>
+            `;
+            return;
+        }
+        
+        list.innerHTML = comments.map(c => `
+            <div class="comment-item">
+                ${commentAvatarHtml(c)}
+                <div class="comment-content">
+                    <div class="comment-user">${c.username || '匿名用户'}</div>
+                    <div class="comment-text">${escapeHtml(c.content)}</div>
+                    <div class="comment-time">${c.time}</div>
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    document.getElementById('submitComment').addEventListener('click', function() {
+        const input = document.getElementById('commentInput');
+        const content = input.value.trim();
+        
+        if (!content) {
+            alert('请输入评论内容');
+            return;
+        }
+        
+        const formData = new FormData();
+        formData.append('page', COMMENT_PAGE);
+        formData.append('content', content);
+        
+        fetch('/myApp/addComment/', {
+            method: 'POST',
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.code === 200) {
+                input.value = '';
+                loadComments();
+                alert('评论成功！');
+            } else {
+                alert(data.msg || '评论失败');
+            }
+        })
+        .catch(err => {
+            console.error('评论失败:', err);
+            alert('评论失败，请稍后重试');
+        });
+    });
+    
+    // 页面加载时获取评论
+    loadComments();
+
+    function init() {
+        initParticles();
+        renderEras();
+        renderSecondaryItems();
+        initChart();
+        animateCards();
+        document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+        window.addEventListener('click', (e) => { if (e.target === document.getElementById('detailModal')) closeModal(); });
+    }
+    init();
+</script>
+{% include 'includes/ai_assistant.html' with ai_page_name='大神星图' %}
+</body>
+</html>

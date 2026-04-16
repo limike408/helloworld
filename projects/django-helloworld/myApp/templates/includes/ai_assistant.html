@@ -1,0 +1,1303 @@
+{% comment %}
+  依赖：页面已引入 Font Awesome；用户登录后传入 username。
+  可选：ai_page_name — 当前板块名称，用于上下文与欢迎语。
+{% endcomment %}
+{% if username %}
+<style>
+    /* 不再使用全屏遮罩拦截底层页面：打开侧栏时仍可滚动、点击书库等主内容 */
+    .ai-sidebar-backdrop {
+        display: none;
+        pointer-events: none;
+    }
+    .ai-sidebar-trigger {
+        position: fixed;
+        right: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 9996;
+        width: 42px;
+        min-height: 112px;
+        padding: 10px 6px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        border: none;
+        border-radius: 14px 0 0 14px;
+        background: linear-gradient(180deg, #2c9ab3, #63D4D4);
+        color: #fff;
+        cursor: pointer;
+        box-shadow: -4px 4px 22px rgba(44, 154, 179, 0.38);
+        transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .ai-sidebar-trigger:hover {
+        filter: brightness(1.05);
+        padding-right: 8px;
+    }
+    .ai-sidebar-trigger .ai-sidebar-trigger-icon {
+        font-size: 1.15rem;
+        line-height: 1;
+    }
+    .ai-sidebar-trigger-label {
+        font-size: 0.72rem;
+        font-weight: 700;
+        writing-mode: vertical-rl;
+        text-orientation: mixed;
+        letter-spacing: 0.14em;
+    }
+    body.ai-assistant-open .ai-sidebar-trigger {
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(-50%) translateX(12px);
+    }
+    .ai-sidebar-trigger .badge {
+        position: absolute;
+        top: 6px;
+        left: 4px;
+        background: #e8a87c;
+        color: white;
+        font-size: 0.62rem;
+        padding: 2px 5px;
+        border-radius: 8px;
+        display: none;
+    }
+    .ai-panel {
+        position: fixed;
+        top: 0;
+        right: 0;
+        width: min(460px, 100vw);
+        height: 100vh;
+        max-height: 100dvh;
+        background: #fff;
+        border-radius: 16px 0 0 16px;
+        box-shadow: -12px 0 48px rgba(0, 0, 0, 0.14);
+        z-index: 9998;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border: 1px solid rgba(99, 212, 212, 0.28);
+        border-right: none;
+        transform: translateX(100%);
+        transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+        pointer-events: none;
+        isolation: isolate;
+    }
+    .ai-panel.show {
+        transform: translateX(0);
+        pointer-events: auto;
+        touch-action: pan-y;
+        overscroll-behavior: contain;
+    }
+    .ai-header {
+        padding: 12px 16px;
+        background: linear-gradient(135deg, #2c9ab3, #63D4D4);
+        color: white;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-shrink: 0;
+    }
+    .ai-header h4 { font-size: 1rem; display: flex; align-items: center; gap: 8px; margin: 0; }
+    .ai-header .close-btn {
+        background: none;
+        border: none;
+        color: white;
+        font-size: 1.2rem;
+        cursor: pointer;
+        opacity: 0.9;
+    }
+    .ai-header .close-btn:hover { opacity: 1; }
+    .ai-user-info {
+        padding: 8px 12px;
+        background: #f0f9fd;
+        font-size: 0.68rem;
+        color: #5b8c9e;
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        flex-shrink: 0;
+        align-items: center;
+    }
+    .ai-user-info span { display: flex; align-items: center; gap: 4px; }
+    .ai-llm-badge {
+        display: none;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 10px;
+        border-radius: 12px;
+        background: rgba(44, 154, 179, 0.12);
+        border: 1px solid rgba(99, 212, 212, 0.45);
+        color: #1f6e8c;
+        font-weight: 600;
+        font-size: 0.68rem;
+        max-width: 100%;
+    }
+    .ai-llm-badge.show { display: inline-flex; }
+    .ai-llm-badge.warn {
+        background: rgba(232, 168, 124, 0.18);
+        border-color: rgba(232, 168, 124, 0.55);
+        color: #8b4a1a;
+    }
+    .ai-header-avatar-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        color: inherit;
+        flex-shrink: 0;
+    }
+    .ai-header-avatar-link:hover { opacity: 0.88; }
+    .ai-header-avatar {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        overflow: hidden;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #2c9ab3, #63D4D4);
+        color: white;
+        font-size: 0.75rem;
+        font-weight: 700;
+    }
+    .ai-header-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    /* 仅对话列表滚动；快捷语与输入区固定在下方，避免与消息、长表单互相遮挡 */
+    .ai-panel-scroll {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+    .ai-messages {
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-height: min-content;
+    }
+    .ai-msg {
+        max-width: 92%;
+        padding: 12px 16px;
+        border-radius: 16px;
+        font-size: 0.88rem;
+        line-height: 1.6;
+        word-break: break-word;
+    }
+    .ai-msg.ai {
+        background: #f0f9fd;
+        color: #1f6e8c;
+        align-self: flex-start;
+        border-bottom-left-radius: 4px;
+    }
+    .ai-msg.ai .ai-msg-link,
+    .ai-msg.ai a.ai-msg-link {
+        color: #0d6e8c;
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        word-break: break-all;
+    }
+    .ai-msg.ai .ai-msg-link:hover { color: #095a6e; }
+    .ai-msg.user .ai-msg-link {
+        color: #fff;
+        font-weight: 600;
+        text-decoration: underline;
+        word-break: break-all;
+    }
+    .ai-msg.user {
+        background: linear-gradient(135deg, #2c9ab3, #63D4D4);
+        color: white;
+        align-self: flex-end;
+        border-bottom-right-radius: 4px;
+    }
+    .ai-msg.loading {
+        background: #f0f9fd;
+        color: #5b8c9e;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        max-width: 96%;
+    }
+    .ai-thinking-details {
+        font-size: 0.78rem;
+        color: #3a6f82;
+        border: 1px solid #cbe7f0;
+        border-radius: 14px;
+        padding: 8px 12px;
+        background: rgba(255, 255, 255, 0.92);
+    }
+    .ai-thinking-details summary {
+        cursor: pointer;
+        font-weight: 600;
+        color: #1f6e8c;
+        list-style: none;
+        user-select: none;
+    }
+    .ai-thinking-details summary::-webkit-details-marker { display: none; }
+    .ai-thinking-details .ai-thinking-steps {
+        margin: 8px 0 0 0;
+        padding-left: 1.2em;
+        line-height: 1.55;
+    }
+    .ai-thinking-details .ai-thinking-steps li { margin: 3px 0; }
+    .ai-msg.ai .ai-thinking-details { margin-bottom: 4px; }
+    .ai-msg.ai .ai-msg-body { display: block; }
+    .ai-loading-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        font-size: 0.82rem;
+    }
+    .ai-msg .typing-dots { display: flex; gap: 4px; }
+    .ai-msg .typing-dots span {
+        width: 6px;
+        height: 6px;
+        background: #2c9ab3;
+        border-radius: 50%;
+        animation: aiBounce 1.4s infinite;
+    }
+    .ai-msg .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .ai-msg .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes aiBounce {
+        0%, 60%, 100% { transform: translateY(0); }
+        30% { transform: translateY(-6px); }
+    }
+    .ai-input-area {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        flex-shrink: 0;
+        background: #fff;
+        box-shadow: 0 -6px 16px rgba(15, 45, 58, 0.06);
+        border-top: 1px solid #e2eef5;
+        max-height: min(55vh, 460px);
+        min-height: 0;
+        overflow: hidden;
+    }
+    .ai-input-toolbar-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        overscroll-behavior: contain;
+        padding: 10px 12px 8px;
+    }
+    .ai-input-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 8px 10px;
+        position: relative;
+    }
+    .ai-input-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 10px;
+        flex-shrink: 0;
+        padding: 10px 12px;
+        border-top: 1px solid #eef5fc;
+        background: #fff;
+    }
+    .ai-llm-source {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px 10px;
+        font-size: 0.72rem;
+        color: #5b8c9e;
+        width: 100%;
+    }
+    .ai-user-llm-panel {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 14px;
+        background: linear-gradient(180deg, #f8fcfd 0%, #f0f9fd 100%);
+        border: 1px solid rgba(99, 212, 212, 0.45);
+        box-sizing: border-box;
+    }
+    .ai-user-llm-panel.hidden { display: none !important; }
+    .ai-user-llm-collapsed-bar {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 8px 10px;
+        border-radius: 12px;
+        background: rgba(23, 128, 109, 0.1);
+        border: 1px solid rgba(23, 128, 109, 0.35);
+        font-size: 0.72rem;
+        color: #17806d;
+        font-weight: 600;
+    }
+    .ai-user-llm-panel.is-collapsed .ai-user-llm-collapsible {
+        display: none !important;
+    }
+    .ai-user-llm-panel.is-collapsed .ai-user-llm-collapsed-bar {
+        display: flex;
+    }
+    .ai-user-llm-expand-btn {
+        padding: 6px 12px;
+        font-size: 0.68rem;
+        font-weight: 600;
+        border-radius: 10px;
+        border: 1px solid #2c9ab3;
+        background: #fff;
+        color: #1f6e8c;
+        cursor: pointer;
+    }
+    .ai-user-llm-expand-btn:hover { background: #f0f9fd; }
+    .ai-user-llm-title {
+        font-size: 0.74rem;
+        font-weight: 700;
+        color: #1f6e8c;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .ai-user-llm-field {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 10px;
+        margin-bottom: 8px;
+    }
+    .ai-user-llm-field:last-child { margin-bottom: 0; }
+    .ai-user-llm-field label {
+        flex: 0 0 52px;
+        font-size: 0.68rem;
+        font-weight: 600;
+        color: #5b8c9e;
+    }
+    .ai-user-llm-field .ai-llm-select,
+    .ai-user-llm-key {
+        flex: 1 1 120px;
+        min-width: 0;
+    }
+    .ai-user-llm-key {
+        padding: 8px 12px;
+        font-size: 0.8rem;
+        border: 2px solid #eef5fc;
+        border-radius: 12px;
+        background: #fff;
+        color: #1a3b4e;
+        outline: none;
+    }
+    .ai-user-llm-key:focus { border-color: #63D4D4; }
+    .ai-user-llm-hint {
+        flex: 1 1 100%;
+        font-size: 0.65rem;
+        color: #7a9dad;
+        margin: 0;
+        line-height: 1.4;
+    }
+    .ai-user-llm-validate-btn {
+        padding: 8px 16px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        border-radius: 12px;
+        border: 2px solid #2c9ab3;
+        background: linear-gradient(135deg, #2c9ab3, #63D4D4);
+        color: #fff;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+    .ai-user-llm-validate-btn:hover { opacity: 0.92; }
+    .ai-user-llm-validate-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .ai-user-llm-status { font-size: 0.72rem; line-height: 1.35; }
+    .ai-user-llm-status.ok { color: #17806d; font-weight: 600; }
+    .ai-user-llm-status.err { color: #b85a28; }
+    .ai-user-llm-status.hint { color: #7a9dad; font-size: 0.68rem; }
+    .ai-llm-select {
+        flex: 1 1 180px;
+        min-width: 0;
+        max-width: 100%;
+        padding: 8px 12px;
+        font-size: 0.8rem;
+        border: 2px solid #eef5fc;
+        border-radius: 14px;
+        background: #fafcfd;
+        color: #1f6e8c;
+        outline: none;
+        cursor: pointer;
+    }
+    .ai-llm-select:focus { border-color: #63D4D4; }
+    .ai-llm-select:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+    }
+    .ai-llm-source-label { flex-shrink: 0; font-weight: 600; color: #1f6e8c; font-size: 0.68rem; }
+    .ai-llm-opt-btn {
+        cursor: pointer;
+        font: inherit;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        min-height: 30px;
+        padding: 4px 10px;
+        border-radius: 14px;
+        border: 2px solid #eef5fc;
+        background: #fafcfd;
+        color: #5b8c9e;
+        transition: border-color 0.2s, background 0.2s, color 0.2s;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .ai-llm-opt-btn:hover { border-color: #cae3ec; color: #1f6e8c; }
+    .ai-llm-opt-btn.active {
+        border-color: #63D4D4;
+        background: #e8f7f8;
+        color: #1f6e8c;
+        font-weight: 600;
+    }
+    .ai-input {
+        flex: 1 1 140px;
+        min-width: 0;
+        padding: 12px 16px;
+        border: 2px solid #eef5fc;
+        border-radius: 24px;
+        font-size: 0.9rem;
+        outline: none;
+    }
+    .ai-input:focus { border-color: #63D4D4; }
+    .ai-send-btn {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #2c9ab3, #63D4D4);
+        border: none;
+        color: white;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+    .ai-send-btn:hover { transform: scale(1.05); }
+    .ai-send-btn:disabled { background: #cae3ec; cursor: not-allowed; transform: none; }
+    .ai-cancel-btn {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        padding: 0 14px;
+        height: 44px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        border-radius: 22px;
+        border: 2px solid #e8a87c;
+        background: #fff8f3;
+        color: #b85a28;
+        cursor: pointer;
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+    .ai-cancel-btn:hover { background: #ffe8dc; }
+    .ai-cancel-btn:focus-visible { outline: 2px solid #e8a87c; outline-offset: 2px; }
+    .ai-suggestions {
+        padding: 8px 12px 10px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        flex-shrink: 0;
+        border-top: 1px solid #eef5fc;
+        background: #fbfdfe;
+    }
+    .ai-suggestion {
+        padding: 6px 12px;
+        background: #f0f9fd;
+        border: 1px solid #cae3ec;
+        border-radius: 16px;
+        font-size: 0.72rem;
+        color: #1f6e8c;
+        cursor: pointer;
+    }
+    .ai-suggestion:hover { background: #63D4D4; color: white; border-color: #63D4D4; }
+    @media (max-width: 480px) {
+        .ai-panel {
+            width: 100vw;
+            max-width: 100vw;
+            border-radius: 0;
+        }
+        .ai-sidebar-trigger {
+            width: 36px;
+            min-height: 96px;
+            padding: 8px 4px;
+        }
+    }
+</style>
+
+<div class="ai-sidebar-backdrop" id="aiBackdrop" aria-hidden="true"></div>
+<button type="button" class="ai-sidebar-trigger" id="aiSidebarTrigger" title="打开 AI 助手侧边栏" aria-label="打开 AI 助手">
+    <span class="ai-sidebar-trigger-icon"><i class="fas fa-robot"></i></span>
+    <span class="ai-sidebar-trigger-label">AI助手</span>
+    <span class="badge" id="aiBadge">1</span>
+</button>
+
+<div class="ai-panel" id="aiPanel" role="dialog" aria-modal="true" aria-hidden="true" aria-label="AI 对话">
+    <div class="ai-header">
+        <h4><i class="fas fa-robot"></i> AI 小说顾问</h4>
+        <button type="button" class="close-btn" id="aiCloseBtn" aria-label="关闭"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="ai-user-info">
+        <a href="{% url 'fourthPage' %}" class="ai-header-avatar-link" title="个人中心">
+        <span id="aiHeaderAvatar" class="ai-header-avatar" title="我的头像">
+            {% if user_has_custom_avatar %}
+            <img src="{{ user_avatar }}" alt="">
+            {% else %}
+            <span class="ai-header-avatar-letter">{{ username|slice:":1"|default:"U"|upper }}</span>
+            {% endif %}
+        </span>
+        </a>
+        <span><i class="fas fa-user"></i> {{ username }}</span>
+        <span><i class="fas fa-bookmark"></i> 书架: <strong id="aiCollectCount">0</strong></span>
+        <span><i class="fas fa-history"></i> 浏览: <strong id="aiHistoryCount">0</strong></span>
+        <span id="aiPageCtx" style="opacity:.85;"></span>
+        <span id="aiLlmBadge" class="ai-llm-badge" title=""></span>
+    </div>
+    <div class="ai-panel-scroll" id="aiPanelScroll">
+        <div class="ai-messages" id="aiMessages">
+            <div class="ai-msg ai" id="aiWelcomeMsg"></div>
+        </div>
+    </div>
+    <div class="ai-suggestions" id="aiSuggestions">
+        <span class="ai-suggestion" data-q="根据我的书架和浏览记录，推荐几本小说">个性化推荐</span>
+        <span class="ai-suggestion" data-q="分析我的阅读偏好与灵感档案">阅读偏好</span>
+        <span class="ai-suggestion" data-q="本站书库有哪些类型？各类型大概多少本？">书库概览</span>
+        <span class="ai-suggestion" data-q="小说智析平台有哪些功能板块？怎么跳转？">平台导航</span>
+    </div>
+    <div class="ai-input-area">
+        <div class="ai-input-toolbar-scroll">
+        <div class="ai-input-toolbar">
+            <div class="ai-llm-source" id="aiLlmSourceWrap" role="radiogroup" aria-label="回答来源">
+                <span class="ai-llm-source-label"><i class="fas fa-sliders-h"></i> 回答</span>
+                <button type="button" class="ai-llm-opt-btn" id="aiLlmRulesBtn" aria-checked="false" role="radio">站内规则</button>
+                <button type="button" class="ai-llm-opt-btn active" id="aiLlmApiBtn" aria-checked="true" role="radio">大模型 API</button>
+            </div>
+            <div class="ai-user-llm-panel" id="aiUserLlmPanel">
+                <div class="ai-user-llm-collapsed-bar" id="aiUserLlmCollapsedBar" aria-hidden="true">
+                    <span class="ai-user-llm-collapsed-text"><i class="fas fa-check-circle"></i> API 已通过验证</span>
+                    <button type="button" class="ai-user-llm-expand-btn" id="aiUserLlmExpandBtn">展开设置</button>
+                </div>
+                <div class="ai-user-llm-collapsible" id="aiUserLlmCollapsible">
+                <div class="ai-user-llm-title"><i class="fas fa-plug"></i> 大模型 API（自选厂商与密钥）</div>
+                <div class="ai-user-llm-field">
+                    <label for="aiUserLlmProvider">厂商</label>
+                    <select id="aiUserLlmProvider" class="ai-llm-select" aria-label="大模型厂商"></select>
+                </div>
+                <div class="ai-user-llm-field">
+                    <label for="aiUserLlmApiKey">密钥</label>
+                    <input type="password" id="aiUserLlmApiKey" class="ai-user-llm-key" autocomplete="off" placeholder="粘贴 API Key" spellcheck="false">
+                </div>
+                <div class="ai-user-llm-field" id="aiUserLlmModelField">
+                    <label for="aiUserLlmModelSelect" id="aiUserLlmModelLabel">模型</label>
+                    <select id="aiUserLlmModelSelect" class="ai-llm-select" aria-label="模型版本"></select>
+                    <input type="text" id="aiUserLlmModelText" class="ai-user-llm-key" style="display:none" spellcheck="false" placeholder="">
+                </div>
+                <p class="ai-user-llm-hint" id="aiUserLlmHint"></p>
+                <div class="ai-user-llm-field" id="aiUserLlmCustomRow" style="display:none;">
+                    <label for="aiUserLlmCustomBase">Base</label>
+                    <input type="url" id="aiUserLlmCustomBase" class="ai-user-llm-key" autocomplete="off" placeholder="https://api.example.com/v1">
+                </div>
+                <div class="ai-user-llm-field ai-user-llm-validate-row">
+                    <label></label>
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1;min-width:0;">
+                        <button type="button" class="ai-user-llm-validate-btn" id="aiUserLlmValidateBtn">验证 API</button>
+                        <span id="aiUserLlmValidateStatus" class="ai-user-llm-status" aria-live="polite"></span>
+                    </div>
+                </div>
+                </div>
+            </div>
+        </div>
+        </div>
+        <div class="ai-input-row">
+            <input type="text" class="ai-input" id="aiInput" placeholder="书荒推荐、书库统计、平台导航…" autocomplete="off">
+            <button type="button" class="ai-send-btn" id="aiSendBtn" aria-label="发送"><i class="fas fa-paper-plane"></i></button>
+            <button type="button" class="ai-cancel-btn" id="aiCancelBtn" aria-label="终止等待" title="终止当前请求后可重新发送"><i class="fas fa-stop"></i> 终止</button>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    var AI_PAGE = "{{ ai_page_name|default:''|escapejs }}";
+    var AI_USER = "{{ username|escapejs }}";
+    var URL_CHAT = "{% url 'aiChat' %}";
+    var URL_CTX = "{% url 'getUserDataForAI' %}";
+    var URL_VALIDATE = "{% url 'aiLlmValidate' %}";
+
+    var userCollections = [];
+    var userHistory = [];
+    var AI_LLM_SOURCE_KEY = 'novelAiLlmSource';
+    var AI_USER_LLM_PROV_KEY = 'novelAiUserLlmProviderId';
+    var AI_USER_LLM_SECRET_KEY = 'novelAiUserLlmSecret';
+    var AI_USER_LLM_MODEL_KEY = 'novelAiUserLlmModelVal';
+    var AI_USER_LLM_BASE_KEY = 'novelAiUserLlmCustomBase';
+    var aiLlmEnabled = false;
+    var _aiLlmProvidersCache = [];
+    var aiChatAbortController = null;
+    var aiThinkingTimer = null;
+
+    function setLlmSourceUi(useApi) {
+        var rulesBtn = document.getElementById('aiLlmRulesBtn');
+        var apiBtn = document.getElementById('aiLlmApiBtn');
+        if (!rulesBtn || !apiBtn) return;
+        if (useApi) {
+            rulesBtn.classList.remove('active');
+            apiBtn.classList.add('active');
+            rulesBtn.setAttribute('aria-checked', 'false');
+            apiBtn.setAttribute('aria-checked', 'true');
+        } else {
+            rulesBtn.classList.add('active');
+            apiBtn.classList.remove('active');
+            rulesBtn.setAttribute('aria-checked', 'true');
+            apiBtn.setAttribute('aria-checked', 'false');
+        }
+        syncUserLlmPanelVisibility();
+    }
+
+    function getUseLlmApiForRequest() {
+        var apiBtn = document.getElementById('aiLlmApiBtn');
+        return !!(apiBtn && apiBtn.classList.contains('active'));
+    }
+
+    function syncUserLlmPanelVisibility() {
+        var panel = document.getElementById('aiUserLlmPanel');
+        if (!panel) return;
+        if (getUseLlmApiForRequest()) panel.classList.remove('hidden');
+        else panel.classList.add('hidden');
+    }
+
+    function onUserLlmProviderChange() {
+        var selP = document.getElementById('aiUserLlmProvider');
+        if (!selP) return;
+        var pid = selP.value;
+        var meta = null;
+        for (var i = 0; i < _aiLlmProvidersCache.length; i++) {
+            if (_aiLlmProvidersCache[i].id === pid) { meta = _aiLlmProvidersCache[i]; break; }
+        }
+        if (!meta) meta = {};
+        var mSel = document.getElementById('aiUserLlmModelSelect');
+        var mTxt = document.getElementById('aiUserLlmModelText');
+        var hint = document.getElementById('aiUserLlmHint');
+        var customRow = document.getElementById('aiUserLlmCustomRow');
+        var mLabel = document.getElementById('aiUserLlmModelLabel');
+        if (hint) hint.textContent = meta.hint || '';
+        if (meta.model_mode === 'custom') {
+            if (mSel) mSel.style.display = 'none';
+            if (mTxt) {
+                mTxt.style.display = 'block';
+                mTxt.placeholder = '模型名';
+            }
+            if (customRow) customRow.style.display = 'flex';
+            if (mLabel) mLabel.textContent = '模型';
+        } else if (meta.model_mode === 'text') {
+            if (mSel) mSel.style.display = 'none';
+            if (mTxt) {
+                mTxt.style.display = 'block';
+                mTxt.placeholder = '接入点 Endpoint ID';
+            }
+            if (customRow) customRow.style.display = 'none';
+            if (mLabel) mLabel.textContent = '接入点';
+        } else {
+            if (mSel) {
+                mSel.style.display = 'block';
+                mSel.innerHTML = '';
+                (meta.models || []).forEach(function(m) {
+                    var o = document.createElement('option');
+                    o.value = m.id;
+                    o.textContent = m.label || m.id;
+                    mSel.appendChild(o);
+                });
+            }
+            if (mTxt) mTxt.style.display = 'none';
+            if (customRow) customRow.style.display = 'none';
+            if (mLabel) mLabel.textContent = '模型';
+        }
+        try { localStorage.setItem(AI_USER_LLM_PROV_KEY, pid); } catch (e) {}
+        applySavedUserLlmModelValue();
+        invalidateUserLlmValidationUi();
+    }
+
+    function applySavedUserLlmModelValue() {
+        var saved = null;
+        try { saved = localStorage.getItem(AI_USER_LLM_MODEL_KEY); } catch (e) {}
+        if (!saved) return;
+        var mSel = document.getElementById('aiUserLlmModelSelect');
+        var mTxt = document.getElementById('aiUserLlmModelText');
+        if (mTxt && mTxt.style.display !== 'none') mTxt.value = saved;
+        else if (mSel && mSel.style.display !== 'none') {
+            for (var j = 0; j < mSel.options.length; j++) {
+                if (mSel.options[j].value === saved) { mSel.value = saved; break; }
+            }
+        }
+    }
+
+    function populateUserLlmProviders(list) {
+        _aiLlmProvidersCache = list || [];
+        var sel = document.getElementById('aiUserLlmProvider');
+        if (!sel) return;
+        sel.innerHTML = '';
+        if (!_aiLlmProvidersCache.length) {
+            var ox = document.createElement('option');
+            ox.value = '';
+            ox.textContent = '（加载失败，请刷新）';
+            sel.appendChild(ox);
+            return;
+        }
+        _aiLlmProvidersCache.forEach(function(p) {
+            var o = document.createElement('option');
+            o.value = p.id;
+            o.textContent = p.label;
+            sel.appendChild(o);
+        });
+        var savedProv = null;
+        try { savedProv = localStorage.getItem(AI_USER_LLM_PROV_KEY); } catch (e) {}
+        if (savedProv && _aiLlmProvidersCache.some(function(x) { return x.id === savedProv; })) {
+            sel.value = savedProv;
+        }
+        try {
+            var sk = localStorage.getItem(AI_USER_LLM_SECRET_KEY);
+            var keyEl = document.getElementById('aiUserLlmApiKey');
+            if (sk && keyEl) keyEl.value = sk;
+        } catch (e) {}
+        try {
+            var cb = localStorage.getItem(AI_USER_LLM_BASE_KEY);
+            var baseEl = document.getElementById('aiUserLlmCustomBase');
+            if (cb && baseEl) baseEl.value = cb;
+        } catch (e) {}
+        onUserLlmProviderChange();
+    }
+
+    function getUserLlmPayload() {
+        var provider = (document.getElementById('aiUserLlmProvider') || {}).value || '';
+        var key = (document.getElementById('aiUserLlmApiKey') || {}).value || '';
+        key = String(key).trim();
+        var mSel = document.getElementById('aiUserLlmModelSelect');
+        var mTxt = document.getElementById('aiUserLlmModelText');
+        var model = '';
+        var meta = null;
+        for (var pi = 0; pi < _aiLlmProvidersCache.length; pi++) {
+            if (_aiLlmProvidersCache[pi].id === provider) {
+                meta = _aiLlmProvidersCache[pi];
+                break;
+            }
+        }
+        var mm = meta && meta.model_mode;
+        if (mm === 'custom' || mm === 'text') {
+            model = String((mTxt && mTxt.value) || '').trim();
+        } else if (mm === 'select') {
+            model = String((mSel && mSel.value) || '').trim();
+        } else {
+            var txtShown = mTxt && window.getComputedStyle(mTxt).display !== 'none';
+            if (txtShown) model = String((mTxt && mTxt.value) || '').trim();
+            else model = String((mSel && mSel.value) || '').trim();
+        }
+        var base = (document.getElementById('aiUserLlmCustomBase') || {}).value || '';
+        base = String(base).trim();
+        return {
+            userLlmProvider: provider,
+            userLlmApiKey: key,
+            userLlmModel: model,
+            userLlmApiBase: base
+        };
+    }
+
+    function setUserLlmPanelCollapsed(collapsed) {
+        var panel = document.getElementById('aiUserLlmPanel');
+        var bar = document.getElementById('aiUserLlmCollapsedBar');
+        if (!panel) return;
+        if (collapsed) {
+            panel.classList.add('is-collapsed');
+            if (bar) bar.setAttribute('aria-hidden', 'false');
+        } else {
+            panel.classList.remove('is-collapsed');
+            if (bar) bar.setAttribute('aria-hidden', 'true');
+        }
+    }
+
+    function invalidateUserLlmValidationUi() {
+        var st = document.getElementById('aiUserLlmValidateStatus');
+        if (st) {
+            st.textContent = '';
+            st.className = 'ai-user-llm-status';
+        }
+        setUserLlmPanelCollapsed(false);
+    }
+
+    function runValidateUserLlm() {
+        var btn = document.getElementById('aiUserLlmValidateBtn');
+        var st = document.getElementById('aiUserLlmValidateStatus');
+        var ulp = getUserLlmPayload();
+        if (!ulp.userLlmApiKey || !ulp.userLlmModel) {
+            if (st) {
+                st.textContent = '请先填写密钥与模型';
+                st.className = 'ai-user-llm-status err';
+            }
+            return;
+        }
+        if (btn) btn.disabled = true;
+        if (st) {
+            st.textContent = '校验中…';
+            st.className = 'ai-user-llm-status hint';
+        }
+        fetch(URL_VALIDATE, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+                userLlmProvider: ulp.userLlmProvider,
+                userLlmApiKey: ulp.userLlmApiKey,
+                userLlmModel: ulp.userLlmModel,
+                userLlmApiBase: ulp.userLlmApiBase
+            })
+        })
+            .then(function(res) {
+                return res.text().then(function(text) {
+                    var data = null;
+                    if (text) {
+                        try {
+                            data = JSON.parse(text);
+                        } catch (parseErr) {
+                            data = {
+                                code: res.status,
+                                msg: '服务器返回非 JSON（HTTP ' + res.status + '）。若开启 CSRF 保护，请刷新页面后重试。'
+                            };
+                        }
+                    }
+                    if (!data || typeof data !== 'object') {
+                        data = { code: res.status || 500, msg: '响应异常（HTTP ' + res.status + '）' };
+                    }
+                    return data;
+                });
+            })
+            .then(function(data) {
+                if (btn) btn.disabled = false;
+                if (!st) return;
+                if (data.code === 200) {
+                    st.textContent = '✓ 已通过校验，可发送对话';
+                    st.className = 'ai-user-llm-status ok';
+                    setUserLlmPanelCollapsed(true);
+                } else {
+                    st.textContent = (data.msg || '校验失败');
+                    st.className = 'ai-user-llm-status err';
+                }
+            })
+            .catch(function(err) {
+                if (btn) btn.disabled = false;
+                if (st) {
+                    var hint = '网络请求失败';
+                    if (err && err.message) hint += '：' + err.message;
+                    st.textContent = hint;
+                    st.className = 'ai-user-llm-status err';
+                }
+            });
+    }
+
+    function applyLlmSourceFromStorage() {
+        var wrap = document.getElementById('aiLlmSourceWrap');
+        if (!wrap) return;
+        var saved = null;
+        try { saved = localStorage.getItem(AI_LLM_SOURCE_KEY); } catch (e) {}
+        setLlmSourceUi(saved !== 'rules');
+    }
+
+    function persistLlmSource() {
+        try {
+            localStorage.setItem(AI_LLM_SOURCE_KEY, getUseLlmApiForRequest() ? 'api' : 'rules');
+        } catch (e) {}
+    }
+    (function initLlmSourceButtons() {
+        var rulesBtn = document.getElementById('aiLlmRulesBtn');
+        var apiBtn = document.getElementById('aiLlmApiBtn');
+        if (!rulesBtn || !apiBtn) return;
+        rulesBtn.addEventListener('click', function() {
+            setLlmSourceUi(false);
+            persistLlmSource();
+        });
+        apiBtn.addEventListener('click', function() {
+            setLlmSourceUi(true);
+            persistLlmSource();
+        });
+    })();
+    (function initUserLlmPersist() {
+        function onKeyOrModelOrBaseChange() {
+            invalidateUserLlmValidationUi();
+        }
+        var keyEl = document.getElementById('aiUserLlmApiKey');
+        if (keyEl) {
+            keyEl.addEventListener('change', function() {
+                try { localStorage.setItem(AI_USER_LLM_SECRET_KEY, keyEl.value || ''); } catch (e) {}
+                onKeyOrModelOrBaseChange();
+            });
+            keyEl.addEventListener('input', onKeyOrModelOrBaseChange);
+        }
+        var provEl = document.getElementById('aiUserLlmProvider');
+        if (provEl) provEl.addEventListener('change', onUserLlmProviderChange);
+        var mSel = document.getElementById('aiUserLlmModelSelect');
+        if (mSel) {
+            mSel.addEventListener('change', function() {
+                try { localStorage.setItem(AI_USER_LLM_MODEL_KEY, mSel.value || ''); } catch (e) {}
+                onKeyOrModelOrBaseChange();
+            });
+        }
+        var mTxt = document.getElementById('aiUserLlmModelText');
+        if (mTxt) {
+            mTxt.addEventListener('change', function() {
+                try { localStorage.setItem(AI_USER_LLM_MODEL_KEY, mTxt.value || ''); } catch (e) {}
+                onKeyOrModelOrBaseChange();
+            });
+            mTxt.addEventListener('input', onKeyOrModelOrBaseChange);
+        }
+        var baseEl = document.getElementById('aiUserLlmCustomBase');
+        if (baseEl) {
+            baseEl.addEventListener('change', function() {
+                try { localStorage.setItem(AI_USER_LLM_BASE_KEY, baseEl.value || ''); } catch (e) {}
+                onKeyOrModelOrBaseChange();
+            });
+            baseEl.addEventListener('input', onKeyOrModelOrBaseChange);
+        }
+        var vBtn = document.getElementById('aiUserLlmValidateBtn');
+        if (vBtn) vBtn.addEventListener('click', runValidateUserLlm);
+        var expBtn = document.getElementById('aiUserLlmExpandBtn');
+        if (expBtn) expBtn.addEventListener('click', function() { setUserLlmPanelCollapsed(false); });
+    })();
+
+    function setAiChatPending(pending) {
+        var sendBtn = document.getElementById('aiSendBtn');
+        var cancelBtn = document.getElementById('aiCancelBtn');
+        if (sendBtn) sendBtn.disabled = pending;
+        if (cancelBtn) cancelBtn.style.display = pending ? 'inline-flex' : 'none';
+    }
+
+    function setAiAssistantOpen(open) {
+        var panel = document.getElementById('aiPanel');
+        var backdrop = document.getElementById('aiBackdrop');
+        if (!panel) return;
+        panel.classList.toggle('show', open);
+        document.body.classList.toggle('ai-assistant-open', open);
+        panel.setAttribute('aria-hidden', open ? 'false' : 'true');
+        if (backdrop) {
+            backdrop.setAttribute('aria-hidden', 'true');
+        }
+        var badge = document.getElementById('aiBadge');
+        if (badge) badge.style.display = 'none';
+        try {
+            document.body.style.overflow = '';
+        } catch (err) {}
+        /* 不自动聚焦输入框，便于先操作底层页面；需要对话时再点侧栏输入区 */
+    }
+
+    function toggleAI() {
+        var panel = document.getElementById('aiPanel');
+        if (!panel) return;
+        setAiAssistantOpen(!panel.classList.contains('show'));
+    }
+
+    var _aiTrig = document.getElementById('aiSidebarTrigger');
+    if (_aiTrig) _aiTrig.addEventListener('click', toggleAI);
+    document.getElementById('aiCloseBtn').addEventListener('click', toggleAI);
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && document.body.classList.contains('ai-assistant-open')) {
+            setAiAssistantOpen(false);
+        }
+    });
+
+    (function initAiSidebarWheelIsolation() {
+        var panel = document.getElementById('aiPanel');
+        var scrollEl = document.getElementById('aiPanelScroll');
+        if (!panel || !scrollEl) return;
+
+        function isFormWheelReserved(el) {
+            if (!el || !el.closest) return false;
+            var t = el.tagName;
+            if (t === 'SELECT' || t === 'OPTION') return true;
+            if (t === 'INPUT') {
+                var ty = (el.type || '').toLowerCase();
+                if (ty === 'number' || ty === 'range') return true;
+            }
+            return false;
+        }
+
+        window.addEventListener('wheel', function(e) {
+            if (!panel.classList.contains('show')) return;
+            var r = panel.getBoundingClientRect();
+            var x = e.clientX;
+            var y = e.clientY;
+            if (x < r.left || x > r.right || y < r.top || y > r.bottom) return;
+            if (isFormWheelReserved(e.target)) return;
+            var toolScroll = panel.querySelector('.ai-input-toolbar-scroll');
+            if (toolScroll && toolScroll.contains(e.target)) {
+                if (toolScroll.scrollHeight > toolScroll.clientHeight + 1) {
+                    var stt = toolScroll.scrollTop;
+                    var cht = toolScroll.clientHeight;
+                    var sht = toolScroll.scrollHeight;
+                    var atTopT = stt <= 0 && e.deltaY < 0;
+                    var atBottomT = stt + cht >= sht - 2 && e.deltaY > 0;
+                    if (atTopT || atBottomT) e.preventDefault();
+                    return;
+                }
+            }
+            var inputRow = panel.querySelector('.ai-input-row');
+            if (inputRow && inputRow.contains(e.target)) {
+                e.preventDefault();
+                scrollEl.scrollTop += e.deltaY;
+                return;
+            }
+            if (scrollEl.contains(e.target)) {
+                var st = scrollEl.scrollTop;
+                var ch = scrollEl.clientHeight;
+                var sh = scrollEl.scrollHeight;
+                var atTop = st <= 0 && e.deltaY < 0;
+                var atBottom = st + ch >= sh - 2 && e.deltaY > 0;
+                if (atTop || atBottom) e.preventDefault();
+                return;
+            }
+            e.preventDefault();
+            scrollEl.scrollTop += e.deltaY;
+        }, { passive: false, capture: true });
+    })();
+
+    var welcomeEl = document.getElementById('aiWelcomeMsg');
+    var pageLine = AI_PAGE ? ('当前页面：<strong>' + AI_PAGE + '</strong>。') : '';
+    welcomeEl.innerHTML = '你好！我是小说智析 AI 助手 🤖<br><br>' + pageLine +
+        '点击右侧<strong>「AI助手」</strong>条可打开侧边栏。选择<strong>大模型 API</strong>后，在侧栏内依次选<strong>厂商</strong>（如千问 / 豆包 / DeepSeek）、填写<strong>API Key</strong>、再选或填写<strong>模型版本</strong>，然后点击<strong>「验证 API」</strong>通过校验后再发送对话。<br><br>我已接入你的<strong>书架</strong>、<strong>浏览历史</strong>与<strong>灵感档案</strong>，并掌握全站书库统计。<br><br>每条助手回复上方有<strong>「思考过程」</strong>（可点击展开/折叠），展示服务端处理步骤；等待时也会逐步列出当前阶段。<br><br>密钥仅用于本次对话转发，请妥善保管终端设备安全。<br><br>试试点击下方快捷语，或直接输入问题。';
+
+    var ctxSpan = document.getElementById('aiPageCtx');
+    if (ctxSpan && AI_PAGE) ctxSpan.innerHTML = '<i class="fas fa-map-marker-alt"></i> ' + AI_PAGE;
+
+    /** 转义 HTML 后换行，并把 http(s) 链接转为可点击（联网检索等） */
+    function formatAiHtml(text) {
+        var s = String(text);
+        s = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        s = s.replace(/\n/g, '<br>');
+        s = s.replace(/(https?:\/\/[^\s<]+)/gi, function(url) {
+            var esc = url.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            return '<a href="' + esc + '" target="_blank" rel="noopener noreferrer" class="ai-msg-link">' + url + '</a>';
+        });
+        return s;
+    }
+
+    function escapeHtmlPlain(s) {
+        return String(s)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function buildThinkingHtml(thinkingList, defaultOpen) {
+        if (!thinkingList || !thinkingList.length) return '';
+        var ol = '';
+        for (var i = 0; i < thinkingList.length; i++) {
+            ol += '<li>' + escapeHtmlPlain(thinkingList[i]) + '</li>';
+        }
+        var openAttr = defaultOpen ? ' open' : '';
+        return '<details class="ai-thinking-details"' + openAttr + '><summary><i class="fas fa-brain"></i> 思考过程（点击折叠/展开）</summary><ol class="ai-thinking-steps">' + ol + '</ol></details>';
+    }
+
+    function appendAssistantMessage(htmlMain, thinkingList) {
+        var container = document.getElementById('aiMessages');
+        var msgDiv = document.createElement('div');
+        msgDiv.className = 'ai-msg ai';
+        var inner = buildThinkingHtml(thinkingList, false) + '<div class="ai-msg-body">' + htmlMain + '</div>';
+        msgDiv.innerHTML = inner;
+        container.appendChild(msgDiv);
+        scrollAiPanelToBottom();
+    }
+
+    function scrollAiPanelToBottom() {
+        var sc = document.getElementById('aiPanelScroll');
+        if (sc) sc.scrollTop = sc.scrollHeight;
+    }
+
+    function addAIMessage(content, isUser) {
+        var container = document.getElementById('aiMessages');
+        var msgDiv = document.createElement('div');
+        msgDiv.className = 'ai-msg ' + (isUser ? 'user' : 'ai');
+        msgDiv.innerHTML = content;
+        container.appendChild(msgDiv);
+        scrollAiPanelToBottom();
+    }
+
+    var AI_CLIENT_STEPS = [
+        '已接收你的问题',
+        '正在整理书架、浏览与灵感档案上下文',
+        '正在请求服务端（大模型或站内规则）',
+        '等待上游返回（耗时主要在网络与模型推理，已限制单次生成长度以加快响应）'
+    ];
+
+    function showLoading() {
+        if (aiThinkingTimer) {
+            clearInterval(aiThinkingTimer);
+            aiThinkingTimer = null;
+        }
+        var container = document.getElementById('aiMessages');
+        var loadingDiv = document.createElement('div');
+        loadingDiv.className = 'ai-msg loading';
+        loadingDiv.id = 'aiLoading';
+        loadingDiv.innerHTML =
+            '<details class="ai-thinking-details" open><summary><i class="fas fa-spinner fa-spin"></i> 处理中…（可折叠）</summary>' +
+            '<ol class="ai-thinking-steps" id="aiThinkingStepsLive"></ol></details>' +
+            '<div class="ai-loading-row"><div class="typing-dots"><span></span><span></span><span></span></div> 思考中… <span style="opacity:.75;">（可点「终止」）</span></div>';
+        container.appendChild(loadingDiv);
+        scrollAiPanelToBottom();
+        var ol = document.getElementById('aiThinkingStepsLive');
+        var stepIdx = 0;
+        function pushOne() {
+            if (!document.getElementById('aiLoading') || !ol) return;
+            if (stepIdx < AI_CLIENT_STEPS.length) {
+                var li = document.createElement('li');
+                li.textContent = AI_CLIENT_STEPS[stepIdx];
+                ol.appendChild(li);
+                stepIdx++;
+                scrollAiPanelToBottom();
+            }
+        }
+        pushOne();
+        aiThinkingTimer = setInterval(pushOne, 480);
+    }
+
+    function hideLoading() {
+        if (aiThinkingTimer) {
+            clearInterval(aiThinkingTimer);
+            aiThinkingTimer = null;
+        }
+        var loading = document.getElementById('aiLoading');
+        if (loading) loading.remove();
+    }
+
+    function sendAIMessage() {
+        var sendBtn = document.getElementById('aiSendBtn');
+        if (sendBtn && sendBtn.disabled) return;
+        var input = document.getElementById('aiInput');
+        var message = (input.value || '').trim();
+        if (!message) return;
+        addAIMessage(formatAiHtml(message), true);
+        input.value = '';
+        aiChatAbortController = new AbortController();
+        setAiChatPending(true);
+        showLoading();
+        var ulp = getUserLlmPayload();
+        fetch(URL_CHAT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                message: message,
+                pageContext: AI_PAGE,
+                collections: userCollections,
+                history: userHistory,
+                username: AI_USER,
+                autoWebSearch: false,
+                useLlmApi: getUseLlmApiForRequest(),
+                llmModel: '',
+                userLlmProvider: ulp.userLlmProvider,
+                userLlmApiKey: ulp.userLlmApiKey,
+                userLlmModel: ulp.userLlmModel,
+                userLlmApiBase: ulp.userLlmApiBase
+            }),
+            signal: aiChatAbortController.signal
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            hideLoading();
+            if (data.code === 200) {
+                var think = data.thinking;
+                if (think && !Array.isArray(think)) think = null;
+                appendAssistantMessage(formatAiHtml(data.response || ''), think);
+            } else if (data.code === 403) {
+                appendAssistantMessage(formatAiHtml('抱歉：' + (data.msg || '请先点击「验证 API」通过校验后再发送。')), null);
+            } else {
+                appendAssistantMessage(formatAiHtml('抱歉：' + (data.msg || '服务暂不可用')), null);
+            }
+        })
+        .catch(function(err) {
+            hideLoading();
+            if (err && err.name === 'AbortError') {
+                appendAssistantMessage(formatAiHtml('已终止等待，可重新输入或再次发送。'), null);
+                return;
+            }
+            appendAssistantMessage(formatAiHtml('网络错误，请稍后重试。'), null);
+        })
+        .finally(function() {
+            aiChatAbortController = null;
+            setAiChatPending(false);
+        });
+    }
+
+    document.getElementById('aiCancelBtn').addEventListener('click', function() {
+        if (aiChatAbortController) {
+            try { aiChatAbortController.abort(); } catch (e) {}
+        }
+    });
+
+    document.getElementById('aiSendBtn').addEventListener('click', sendAIMessage);
+    document.getElementById('aiInput').addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') sendAIMessage();
+    });
+
+    document.querySelectorAll('.ai-suggestion').forEach(function(el) {
+        el.addEventListener('click', function() {
+            document.getElementById('aiInput').value = el.getAttribute('data-q') || el.textContent;
+            sendAIMessage();
+        });
+    });
+
+    function loadUserDataForAI() {
+        fetch(URL_CTX)
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                if (data.code === 200) {
+                    userCollections = data.collections || [];
+                    userHistory = data.history || [];
+                    var cEl = document.getElementById('aiCollectCount');
+                    var hEl = document.getElementById('aiHistoryCount');
+                    if (cEl) cEl.textContent = userCollections.length;
+                    if (hEl) hEl.textContent = userHistory.length;
+                    aiLlmEnabled = !!data.llm_enabled;
+                    populateUserLlmProviders(data.llm_user_providers || []);
+                    applyLlmSourceFromStorage();
+                    var llmBadge = document.getElementById('aiLlmBadge');
+                    if (llmBadge) {
+                        llmBadge.classList.add('show');
+                        llmBadge.classList.toggle('warn', !data.llm_enabled);
+                        if (data.llm_enabled) {
+                            var modeLabel = data.llm_mode === 'primary' ? '智能对话' : '规则优先';
+                            var modelShort = (data.llm_model || '').toString().slice(0, 28);
+                            llmBadge.innerHTML = '<i class="fas fa-brain"></i> API 已就绪 · ' + modeLabel +
+                                (modelShort ? ' · ' + modelShort : '');
+                            llmBadge.title = '服务端已配置大模型；也可在上方使用自有 API Key。';
+                        } else {
+                            llmBadge.innerHTML = '<i class="fas fa-brain"></i> API 未配置';
+                            llmBadge.title = '服务端未配置默认 API；你可在上方填写自有厂商与密钥调用。';
+                        }
+                    }
+                    var av = document.getElementById('aiHeaderAvatar');
+                    if (av && data.avatar) {
+                        if (data.user_has_custom_avatar) {
+                            av.innerHTML = '<img src="' + String(data.avatar).replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '" alt="">';
+                        } else {
+                            av.innerHTML = '<span class="ai-header-avatar-letter">' + (AI_USER || 'U').charAt(0).toUpperCase() + '</span>';
+                        }
+                    }
+                }
+            })
+            .catch(function() {});
+    }
+    syncUserLlmPanelVisibility();
+    loadUserDataForAI();
+    window.addEventListener('novelapp:user-shelf-sync', function() { loadUserDataForAI(); });
+})();
+</script>
+{% endif %}

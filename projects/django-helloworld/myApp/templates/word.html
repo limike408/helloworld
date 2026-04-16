@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>词云·深蓝光谱 | 小说热词蓝色跨度</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/wordcloud2.js/1.0.2/wordcloud2.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Inter', 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #e8f4fa 0%, #d4eaf3 100%);
+            min-height: 100vh;
+            padding: 2rem 1.5rem;
+            color: #1a3e50;
+            position: relative;
+        }
+        body::before {
+            content: "";
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 40%, rgba(99,212,212,0.08), transparent 50%),
+                        radial-gradient(circle at 70% 80%, rgba(99,212,212,0.06), transparent 60%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+        .hero {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .hero h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1a5f7a, #2c9ab3, #3a7ca5);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -0.3px;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .hero h1 i {
+            background: none;
+            -webkit-background-clip: unset;
+            color: #2c9ab3;
+        }
+        .hero p {
+            color: #3c7b94;
+            margin-top: 8px;
+            font-weight: 500;
+        }
+        .toolbar {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .btn {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(4px);
+            border: 1px solid #bdd9e8;
+            padding: 0.6rem 1.4rem;
+            border-radius: 40px;
+            font-weight: 500;
+            color: #1f6e8c;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+        }
+        .btn i { font-size: 1rem; }
+        .btn:hover {
+            background: white;
+            border-color: #63D4D4;
+            color: #0c4e5e;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(44,154,179,0.15);
+        }
+        .btn-primary {
+            background: linear-gradient(95deg, #63D4D4, #48b5b5);
+            border-color: transparent;
+            color: #0a2c38;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(95deg, #4ebfbf, #3aa3a3);
+            box-shadow: 0 8px 20px rgba(99,212,212,0.4);
+        }
+        .cloud-card {
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(6px);
+            border-radius: 2rem;
+            padding: 1.8rem;
+            box-shadow: 0 25px 40px -12px rgba(0, 0, 0, 0.12);
+            border: 1px solid rgba(99, 212, 212, 0.4);
+            transition: all 0.2s;
+        }
+        .cloud-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            margin-bottom: 1.2rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid rgba(44,154,179,0.2);
+        }
+        .cloud-header h3 {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #1f6e8c;
+        }
+        .cloud-header span {
+            font-size: 0.8rem;
+            color: #5a98ae;
+        }
+        .canvas-wrapper {
+            background: rgba(245, 252, 255, 0.5);
+            border-radius: 1.5rem;
+            padding: 0.5rem;
+        }
+        #wordcloudCanvas {
+            width: 100%;
+            height: auto;
+            min-height: 520px;
+            border-radius: 1.2rem;
+            display: block;
+        }
+        .legend-note {
+            margin-top: 1.2rem;
+            text-align: center;
+            font-size: 0.75rem;
+            color: #6d9eb0;
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+        .legend-note i {
+            margin-right: 5px;
+        }
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 1.5rem;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .stat-badge {
+            background: rgba(255, 255, 245, 0.7);
+            border-radius: 28px;
+            padding: 0.3rem 1.2rem;
+            font-size: 0.75rem;
+            color: #2c7a8c;
+            border: 1px solid #cae3ec;
+            backdrop-filter: blur(2px);
+        }
+        footer {
+            text-align: center;
+            margin-top: 2.5rem;
+            font-size: 0.7rem;
+            color: #7fabbd;
+        }
+        @media (max-width: 680px) {
+            body { padding: 1rem; }
+            .hero h1 { font-size: 1.8rem; }
+            .btn { padding: 0.4rem 1rem; font-size: 0.8rem; }
+            #wordcloudCanvas { min-height: 340px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="hero">
+        <h1><i class="fas fa-cloud-moon"></i> 深蓝跨度 · 词云光谱 <i class="fas fa-chart-simple"></i></h1>
+        <p>纯蓝色系 | #4D587A → #0B5394 梯度 | 字体越大热度越高</p>
+    </div>
+
+    <div class="toolbar">
+        <button id="refreshBtn" class="btn"><i class="fas fa-sync-alt"></i> 重绘词云</button>
+        <button id="changeDatasetBtn" class="btn btn-primary"><i class="fas fa-palette"></i> 切换语料 (玄幻/都市/同人/综合)</button>
+    </div>
+
+    <div class="cloud-card">
+        <div class="cloud-header">
+            <h3><i class="fas fa-water"></i> 深蓝语林 · 高频词鉴</h3>
+            <span>词条大小 ∝ 出现频次 | 蓝色跨度渐变</span>
+        </div>
+        <div class="canvas-wrapper">
+            <canvas id="wordcloudCanvas" width="1000" height="520" style="width:100%; height:auto; background:#ffffffaa; border-radius:20px;"></canvas>
+        </div>
+        <div class="legend-note">
+            <span><i class="fas fa-palette"></i> 色板: #4D587A → #55719B → #6D8FAA → #82A5AC → #93B2B1 → #D9EAD3 → #A2C4C9 → #6FA8DC → #3D85C6 → #0B5394</span>
+            <span><i class="fas fa-chart-line"></i> 权重越高颜色越深</span>
+            <span><i class="fas fa-database"></i> 数据动态聚合</span>
+        </div>
+        <div class="stats-row" id="statsInfo">
+            <div class="stat-badge"><i class="fas fa-tag"></i> 词条总数: <span id="wordCount">0</span></div>
+            <div class="stat-badge"><i class="fas fa-chart-line"></i> 最高频权重: <span id="maxWeight">-</span></div>
+            <div class="stat-badge"><i class="fas fa-crown"></i> 热度之巅: <span id="topWord">-</span></div>
+        </div>
+    </div>
+    <footer>
+        <i class="fas fa-cloud-sun"></i> 纯蓝跨度 · 静谧词云 | 灵感源于网文热词
+    </footer>
+</div>
+
+<script>
+    // ========== 词云数据集 ==========
+    const datasets = {
+        fantasy: [
+            ["玄幻", 94], ["系统", 88], ["无敌", 82], ["穿越", 78], ["觉醒", 74],
+            ["神级", 72], ["开局", 68], ["天赋", 64], ["sss", 60], ["洪荒", 58],
+            ["诸天", 56], ["仙帝", 54], ["重生", 52], ["万界", 50], ["至尊", 48],
+            ["武魂", 46], ["飞卢", 45], ["主宰", 44], ["异火", 42], ["逆天", 40],
+            ["狂暴", 38], ["氪金", 36], ["秒杀", 35], ["一剑", 34], ["破天", 32],
+            ["道祖", 30], ["法则", 29], ["鸿蒙", 28], ["斩神", 27], ["封天", 26]
+        ],
+        urban: [
+            ["神豪", 96], ["总裁", 90], ["系统", 84], ["都市", 78], ["签到", 74],
+            ["抽奖", 70], ["无敌", 66], ["重生", 62], ["赘婿", 58], ["医神", 54],
+            ["豪婿", 52], ["首富", 50], ["战神", 48], ["龙王", 46], ["奶爸", 44],
+            ["校花", 42], ["兵王", 40], ["直播", 38], ["打脸", 37], ["豪门", 35],
+            ["娱乐圈", 34], ["文娱", 33], ["黑科技", 32], ["满级", 31], ["归来", 30],
+            ["神豪文", 28], ["商战", 27], ["拆迁", 26], ["神瞳", 25], ["鉴宝", 24]
+        ],
+        fanfiction: [
+            ["综漫", 92], ["同人", 88], ["火影", 84], ["海贼", 80], ["精灵", 74],
+            ["二次元", 70], ["神群", 68], ["卡牌", 64], ["召唤", 60], ["无限", 58],
+            ["穿越", 56], ["动漫", 54], ["系统", 52], ["养成", 50], ["女武神", 48],
+            ["英灵", 46], ["圣杯", 44], ["崩坏", 42], ["星穹", 40], ["原神", 39],
+            ["仙舟", 38], ["柯南", 36], ["死神", 35], ["妖尾", 34], ["齐木", 32],
+            ["一拳", 31], ["JOJO", 30], ["FGO", 29], ["转生", 28], ["史莱姆", 27]
+        ],
+        mixed: [
+            ["小说", 100], ["阅读", 96], ["爽文", 92], ["脑洞", 88], ["日更", 84],
+            ["天榜", 80], ["大神", 76], ["爆款", 72], ["追读", 68], ["催更", 64],
+            ["上架", 60], ["推荐", 58], ["收藏", 56], ["鲜花", 54], ["月票", 52],
+            ["打赏", 50], ["评论区", 48], ["书单", 46], ["奇幻", 44], ["科幻", 42],
+            ["武侠", 40], ["历史", 38], ["悬疑", 36], ["轻小说", 35], ["甜宠", 33],
+            ["穿越", 32], ["系统流", 31], ["无敌流", 30], ["迪化流", 28], ["稳健", 27]
+        ]
+    };
+
+    let currentDatasetKey = "fantasy";
+    let canvas = document.getElementById("wordcloudCanvas");
+    let resizeTimer = null;
+
+    // ========== 用户指定的蓝色跨度色板 (从浅到深排序) ==========
+    // 按视觉亮度排序: #D9EAD3 (最浅) → #A2C4C9 → #93B2B1 → #82A5AC → #6D8FAA → #55719B → #4D587A → #6FA8DC → #3D85C6 → #0B5394 (最深)
+    const bluePalette = [
+        "#D9EAD3",   // 浅蓝绿
+        "#A2C4C9",   // 灰蓝
+        "#93B2B1",   // 蓝灰
+        "#82A5AC",   // 湖蓝灰
+        "#6D8FAA",   // 灰蓝
+        "#55719B",   // 中蓝
+        "#4D587A",   // 深灰蓝
+        "#6FA8DC",   // 亮蓝
+        "#3D85C6",   // 正蓝
+        "#0B5394"    // 深海蓝
+    ];
+
+    // 根据权重比例返回对应颜色 (权重越高使用越深的颜色)
+    function getBlueColorByWeight(weight, maxWeight) {
+        if (maxWeight <= 0) return bluePalette[0];
+        let ratio = weight / maxWeight;           // 0 ~ 1
+        // 确保比例映射到数组索引 (0 ~ length-1)
+        let index = Math.floor(ratio * (bluePalette.length - 1));
+        index = Math.min(bluePalette.length - 1, Math.max(0, index));
+        return bluePalette[index];
+    }
+
+    // 渲染词云 (纯蓝色跨度)
+    function renderWordCloud() {
+        if (!canvas) return;
+        const wordsArray = datasets[currentDatasetKey];
+        if (!wordsArray.length) return;
+        
+        const maxWeight = Math.max(...wordsArray.map(item => item[1]));
+        // 更新统计
+        document.getElementById("wordCount").innerText = wordsArray.length;
+        document.getElementById("maxWeight").innerText = maxWeight;
+        const topItem = wordsArray.reduce((a, b) => (a[1] > b[1] ? a : b), wordsArray[0]);
+        document.getElementById("topWord").innerText = topItem[0];
+        
+        // 根据容器实际尺寸设定画布 (高清)
+        const container = canvas.parentElement;
+        const containerWidth = Math.min(container.clientWidth - 20, 1200);
+        canvas.width = containerWidth;
+        canvas.height = Math.min(540, Math.floor(containerWidth * 0.52));
+        
+        // 清空画布
+        const ctx = canvas.getContext("2d");
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        // 准备词云数据
+        const list = wordsArray.map(item => [item[0], item[1]]);
+        const colorMapper = (word, weight) => getBlueColorByWeight(weight, maxWeight);
+        
+        const options = {
+            list: list,
+            gridSize: 10,
+            weightFactor: function (w) {
+                let size = 16 + Math.pow(w / maxWeight, 0.85) * 48;
+                return Math.min(size, 70);
+            },
+            fontFamily: "'Inter', 'Segoe UI', 'Microsoft YaHei', sans-serif",
+            color: colorMapper,
+            rotateRatio: 0.35,
+            minSize: 14,
+            shape: 'circle',
+            backgroundColor: '#F6FBFE',
+            shrinkToFit: true,
+            weightMode: "size",
+            clearCanvas: true,
+            ellipticity: 0.65
+        };
+        
+        if (typeof WordCloud !== 'undefined') {
+            WordCloud(canvas, options);
+        } else {
+            ctx.fillStyle = "#5c9eb3";
+            ctx.font = "18px 'Inter'";
+            ctx.fillText("词云库加载中，请稍后刷新", canvas.width/2 - 130, canvas.height/2);
+        }
+    }
+    
+    function refreshCloud() {
+        renderWordCloud();
+    }
+    
+    function switchDataset() {
+        const keys = Object.keys(datasets);
+        let idx = keys.indexOf(currentDatasetKey);
+        let next = (idx + 1) % keys.length;
+        currentDatasetKey = keys[next];
+        const btn = document.getElementById("changeDatasetBtn");
+        let label = "";
+        if (currentDatasetKey === "fantasy") label = "玄幻·仙侠";
+        else if (currentDatasetKey === "urban") label = "都市·神豪";
+        else if (currentDatasetKey === "fanfiction") label = "同人·综漫";
+        else label = "综合热词";
+        btn.innerHTML = `<i class="fas fa-palette"></i> 切换语料 (${label})`;
+        renderWordCloud();
+    }
+    
+    function handleResize() {
+        if (resizeTimer) clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+            if (canvas && canvas.width !== canvas.parentElement.clientWidth) {
+                renderWordCloud();
+            }
+        }, 180);
+    }
+    
+    function init() {
+        // 初始渲染
+        const containerWidth = canvas.parentElement.clientWidth;
+        canvas.width = containerWidth - 20;
+        canvas.height = 480;
+        renderWordCloud();
+        
+        document.getElementById("refreshBtn").addEventListener("click", refreshCloud);
+        document.getElementById("changeDatasetBtn").addEventListener("click", switchDataset);
+        window.addEventListener("resize", handleResize);
+        
+        // 设置初始按钮文本
+        const initBtn = document.getElementById("changeDatasetBtn");
+        initBtn.innerHTML = `<i class="fas fa-palette"></i> 切换语料 (玄幻·仙侠)`;
+    }
+    
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+    } else {
+        init();
+    }
+</script>
+</body>
+</html>
+```

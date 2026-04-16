@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>墨海·灵境 | 功能视界 · 蓝色幻想</title>
+  <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background-color: #071826;
+      color: #fff;
+      overflow-x: hidden;
+    }
+
+    .navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 1000;
+      padding: 1.3rem 5%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(0px);
+      background: transparent;
+    }
+    .navbar.scrolled {
+      backdrop-filter: blur(16px);
+      background: rgba(5, 25, 45, 0.72);
+      padding: 1rem 5%;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+      border-bottom: 1px solid rgba(99, 212, 212, 0.3);
+    }
+    .logo {
+      font-size: 1.9rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #fff, #b0e8e8);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-links { display: flex; gap: 2.2rem; }
+    .nav-links a {
+      color: rgba(255, 255, 255, 0.88);
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 0.98rem;
+      transition: 0.25s;
+      position: relative;
+    }
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      bottom: -6px;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background: #63D4D4;
+      transition: 0.3s;
+    }
+    .nav-links a:hover { color: #fff; }
+    .nav-links a:hover::after { width: 100%; }
+
+    .parallax-wrapper {
+      position: relative;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .parallax-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 120%;
+      will-change: transform;
+      background-size: cover;
+      background-position: center bottom;
+      background-repeat: no-repeat;
+      pointer-events: none;
+    }
+    .wel-layer-bg {
+      z-index: 1;
+      overflow: hidden;
+      background: transparent;
+    }
+    .wel-bg-inner {
+      position: absolute;
+      top: -8%;
+      left: -8%;
+      width: 116%;
+      height: 116%;
+      background-image: url('/static/assets/img/wel_background.png');
+      background-size: cover;
+      background-position: center center;
+      background-repeat: no-repeat;
+      animation: welKenBurns 45s ease-in-out infinite alternate;
+    }
+    @keyframes welKenBurns {
+      0% { transform: scale(1) translate(0, 0); }
+      100% { transform: scale(1.06) translate(-1.2%, -0.8%); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .wel-bg-inner { animation: none; }
+    }
+    .wel-layer-overlay {
+      z-index: 2;
+      background:
+        radial-gradient(ellipse 120% 80% at 50% 20%, rgba(7, 24, 38, 0.35) 0%, transparent 55%),
+        radial-gradient(ellipse 90% 60% at 70% 90%, rgba(4, 16, 26, 0.55) 0%, transparent 50%),
+        linear-gradient(180deg, rgba(7, 24, 38, 0.25) 0%, rgba(4, 16, 26, 0.5) 45%, rgba(4, 16, 26, 0.85) 100%);
+      mix-blend-mode: multiply;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 20;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 0 1.5rem;
+      pointer-events: auto;
+      transition: transform 0.05s linear;
+    }
+    .hero-subtitle {
+      font-family: 'STKaiti', 'KaiTi', 'PingFang SC', 'Microsoft YaHei', cursive;
+      font-size: 1.4rem;
+      letter-spacing: 8px;
+      color: #a0f0f0;
+      margin-bottom: 1.2rem;
+      opacity: 0;
+      animation: fadeUp 0.8s ease-out forwards;
+      animation-delay: 0.2s;
+      text-shadow: 0 0 20px rgba(99,212,212,0.7);
+    }
+    .hero-title {
+      font-size: clamp(3.1rem, 11vw, 6rem);
+      font-weight: 800;
+      line-height: 1.2;
+      max-width: 1000px;
+      background: linear-gradient(135deg, #fff 0%, #d0f0ff 80%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 1.2rem;
+      text-shadow: 0 15px 35px rgba(0,0,0,0.4);
+      opacity: 0;
+      animation: fadeUp 0.8s 0.3s forwards;
+    }
+    .hero-desc {
+      font-size: 1.15rem;
+      max-width: 580px;
+      color: rgba(255, 255, 255, 0.85);
+      margin-bottom: 0.8rem;
+      opacity: 0;
+      animation: fadeUp 0.8s 0.4s forwards;
+      backdrop-filter: blur(2px);
+    }
+    .hero-platform {
+      font-size: 0.95rem;
+      color: #b0e0e6;
+      margin-bottom: 2.2rem;
+      opacity: 0;
+      animation: fadeUp 0.8s 0.45s forwards;
+      letter-spacing: 1px;
+      border-bottom: 1px dashed rgba(99,212,212,0.5);
+      padding-bottom: 0.8rem;
+      display: inline-block;
+    }
+    .btn-group {
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      justify-content: center;
+      opacity: 0;
+      animation: fadeUp 0.8s 0.5s forwards;
+    }
+    .btn-primary {
+      background: linear-gradient(145deg, #63D4D4, #2c9ab3);
+      border: none;
+      padding: 1rem 3.5rem;
+      border-radius: 50px;
+      color: #0a1c26;
+      font-weight: 700;
+      font-size: 1.1rem;
+      cursor: pointer;
+      box-shadow: 0 12px 30px rgba(44,154,179,0.4);
+      transition: all 0.3s;
+      border: 1px solid rgba(255,255,255,0.2);
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn-primary:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 20px 40px rgba(99,212,212,0.5);
+      background: linear-gradient(145deg, #8EE6E6, #3fb0c9);
+    }
+    .scroll-indicator {
+      position: absolute;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      color: #fff;
+      font-size: 1.2rem;
+      animation: bounce 2s infinite;
+      cursor: pointer;
+      opacity: 0.9;
+      text-shadow: 0 0 15px #63D4D4;
+    }
+
+    .section {
+      padding: 6rem 5%;
+      background: #0b1a2a;
+      position: relative;
+      z-index: 10;
+    }
+    .section-title {
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin-bottom: 2.5rem;
+      color: #d4f4ff;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .func-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 2rem;
+    }
+    .func-card {
+      background: rgba(20, 45, 65, 0.7);
+      backdrop-filter: blur(12px);
+      border-radius: 32px;
+      padding: 1.5rem 1.2rem 1.8rem;
+      border: 1px solid rgba(99,212,212,0.25);
+      transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1);
+      text-align: center;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+      cursor: pointer;
+    }
+    .func-card:hover {
+      transform: translateY(-12px) scale(1.02);
+      border-color: #63D4D4;
+      background: rgba(30, 60, 85, 0.8);
+      box-shadow: 0 25px 35px -10px rgba(0,0,0,0.4);
+    }
+    .func-image {
+      width: 100%;
+      aspect-ratio: 4/3;
+      border-radius: 20px;
+      margin-bottom: 1.2rem;
+      background-size: cover;
+      background-position: center;
+      box-shadow: 0 10px 0 #0e2a38, 0 8px 20px rgba(0,0,0,0.3);
+      transition: 0.2s;
+      border: 1px solid rgba(255,255,255,0.1);
+      background-color: #1a3f5c;
+    }
+    .func-card:hover .func-image { box-shadow: 0 14px 0 #0e2a38, 0 12px 25px rgba(0,0,0,0.4); }
+    .func-title { font-weight: 700; font-size: 1.2rem; margin-bottom: 0.5rem; color: #fff; }
+    .func-desc { font-size: 0.8rem; color: #9bc7d9; line-height: 1.4; }
+    .func-badge {
+      margin-top: 12px;
+      display: inline-block;
+      background: rgba(99,212,212,0.2);
+      padding: 4px 16px;
+      border-radius: 30px;
+      font-size: 0.7rem;
+      color: #8EE6E6;
+      border: 1px solid rgba(99,212,212,0.4);
+    }
+    .footer {
+      padding: 2rem 5%;
+      background: #07131c;
+      color: #9bb7c4;
+      text-align: center;
+      border-top: 1px solid #1a4055;
+    }
+
+    @keyframes bounce {
+      0%, 20%, 50%, 80%, 100% { transform: translateX(-50%) translateY(0); }
+      40% { transform: translateX(-50%) translateY(-15px); }
+      60% { transform: translateX(-50%) translateY(-8px); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media (max-width: 768px) {
+      .navbar { padding: 1rem 5%; }
+      .nav-links { display: none; }
+      .hero-title { font-size: 2.8rem; }
+      .func-title { font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="navbar">
+    <div class="logo"><i class="fas fa-feather-alt" style="color: #63D4D4;"></i> 墨海·灵境</div>
+    <div class="nav-links">
+      <a href="/myApp/welcome/platform-intro/">首页介绍</a>
+      <a href="/myApp/welcome/library-intro/">书库导览</a>
+      <a href="/myApp/welcome/analysis-intro/">智析说明</a>
+      <a href="/myApp/welcome/about-intro/">关于平台</a>
+    </div>
+  </nav>
+
+  <div class="parallax-wrapper" id="parallaxHero">
+    <div class="parallax-layer wel-layer-bg" data-speed="0.22">
+      <div class="wel-bg-inner" aria-hidden="true"></div>
+    </div>
+    <div class="parallax-layer wel-layer-overlay" data-speed="0.08"></div>
+
+    <div class="hero-content" id="heroContent">
+      <div class="hero-subtitle">· 阅 尽 星 河 ·</div>
+      <h1 class="hero-title">墨海启程<br>智析万象</h1>
+      <p class="hero-desc">沉浸式数据洞察 · 私人阅读基因 · 3D书境</p>
+      <div class="hero-platform">基于飞卢小说的小说信息分析可视化一站式平台</div>
+      <div class="btn-group">
+        <a href="/myApp/login/" class="btn-primary"><i class="fas fa-chart-pie" style="margin-right: 10px;"></i>立即体验</a>
+      </div>
+    </div>
+    <div class="scroll-indicator" id="scrollDownBtn"><i class="fas fa-chevron-down"></i></div>
+  </div>
+
+  <section class="section">
+    <h2 class="section-title"><i class="fas fa-cubes" style="color: #8EE6E6;"></i> 灵枢·四大核心</h2>
+    <div class="func-grid">
+      <a href="/myApp/welcome/feature/data-analysis/" class="func-card">
+        <div class="func-image" style="background-image: url('/static/assets/img/welcomePage/数据分析.png');"></div>
+        <div class="func-title">📈 数据分析速览</div>
+        <div class="func-desc">多维度图表 · 实时趋势 · 品类洞察</div>
+        <span class="func-badge"><i class="fas fa-arrow-right"></i> 进入介绍</span>
+      </a>
+      <a href="/myApp/welcome/feature/reading-gene/" class="func-card">
+        <div class="func-image" style="background-image: url('/static/assets/img/welcomePage/阅读基因.png');"></div>
+        <div class="func-title">🧬 阅读基因存储</div>
+        <div class="func-desc">个人偏好 · 浏览历史 · 智能档案</div>
+        <span class="func-badge"><i class="fas fa-arrow-right"></i> 进入介绍</span>
+      </a>
+      <a href="/myApp/welcome/feature/book3d/" class="func-card">
+        <div class="func-image" style="background-image: url('/static/assets/img/welcomePage/3d小说.png');"></div>
+        <div class="func-title">📚 3D小说简览</div>
+        <div class="func-desc">真书翻页 · 立体封面 · 沉浸预览</div>
+        <span class="func-badge"><i class="fas fa-arrow-right"></i> 进入介绍</span>
+      </a>
+      <a href="/myApp/welcome/feature/history/" class="func-card">
+        <div class="func-image" style="background-image: url('/static/assets/img/welcomePage/网文.史记.png');"></div>
+        <div class="func-title">📜 网文·史记</div>
+        <div class="func-desc">大神星图 · 时代脉络 · 平台春秋</div>
+        <span class="func-badge"><i class="fas fa-arrow-right"></i> 进入介绍</span>
+      </a>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p>© 2026 墨海·灵境 · 视差功能站 · 数据驱动阅读新境</p>
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+      const layers = document.querySelectorAll('.parallax-layer');
+      const navbar = document.getElementById('navbar');
+      const heroContent = document.getElementById('heroContent');
+      const heroWrapper = document.querySelector('.parallax-wrapper');
+      let ticking = false;
+
+      function applyLayerTransform() {
+        const scrollY = window.scrollY;
+        layers.forEach(layer => {
+          const speed = parseFloat(layer.dataset.speed) || 0.5;
+          layer.style.transform = "translate3d(0," + (scrollY * speed) + "px,0)";
+        });
+      }
+
+      function updateParallax() {
+        const scrollY = window.scrollY;
+        applyLayerTransform();
+        if (scrollY > 50) navbar.classList.add('scrolled');
+        else navbar.classList.remove('scrolled');
+        if (heroContent) heroContent.style.transform = "translateY(" + (scrollY * 0.3) + "px)";
+        ticking = false;
+      }
+
+      function requestTick() {
+        if (!ticking) {
+          requestAnimationFrame(updateParallax);
+          ticking = true;
+        }
+      }
+
+      window.addEventListener('scroll', requestTick);
+      window.addEventListener('resize', applyLayerTransform);
+      applyLayerTransform();
+
+      if (heroWrapper) {
+        heroWrapper.addEventListener('mousemove', (e) => {
+          const centerX = window.innerWidth / 2;
+          const centerY = window.innerHeight / 2;
+          const moveX = (e.clientX - centerX) * 0.015;
+          const moveY = (e.clientY - centerY) * 0.015;
+          layers.forEach((layer, index) => {
+            const depth = (index + 1) * 0.8;
+            const scrollY = window.scrollY;
+            const speed = parseFloat(layer.dataset.speed) || 0.5;
+            const baseY = scrollY * speed;
+            layer.style.transform = "translate3d(" + (moveX * depth) + "px," + (baseY + moveY * depth * 0.5) + "px,0)";
+          });
+          if (heroContent) heroContent.style.transform = "translate(" + (moveX * 1.8) + "px," + (moveY * 1.8 + window.scrollY * 0.3) + "px)";
+        });
+        heroWrapper.addEventListener('mouseleave', () => {
+          applyLayerTransform();
+          if (heroContent) heroContent.style.transform = "translateY(" + (window.scrollY * 0.3) + "px)";
+        });
+      }
+
+      const scrollBtn = document.getElementById('scrollDownBtn');
+      if (scrollBtn) {
+        scrollBtn.addEventListener('click', () => {
+          window.scrollTo({ top: window.innerHeight, behavior: 'smooth' });
+        });
+      }
+      updateParallax();
+    })();
+  </script>
+</body>
+</html>

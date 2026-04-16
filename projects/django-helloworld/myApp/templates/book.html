@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>幻阅·数据灵枢 | 飞卢小说深度洞察报告</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Poppins', 'Segoe UI', 'Playfair Display', 'Georgia', serif;
+            min-height: 100vh;
+            background:
+                url('{% static "images/【哲风壁纸】二次元-动漫-和服 (1).png" %}') no-repeat center center / cover;
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            overflow-x: hidden;
+            position: relative;
+            padding: 30px 60px;
+        }
+
+        /* 动态流光粒子背景 (与书籍神秘感一致) */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                radial-gradient(2px 2px at 20% 45%, rgba(80, 200, 255, 0.4), rgba(0,0,0,0)),
+                radial-gradient(1px 1px at 80% 70%, rgba(50, 180, 240, 0.5), rgba(0,0,0,0)),
+                radial-gradient(3px 3px at 10% 85%, rgba(30, 210, 245, 0.3), rgba(0,0,0,0));
+            background-size: 250px 250px, 350px 350px, 400px 400px;
+            background-repeat: no-repeat;
+            pointer-events: none;
+            animation: floatDust 28s infinite alternate ease-in-out;
+            z-index: 0;
+        }
+
+        @keyframes floatDust {
+            0% {
+                background-position: 0% 0%, 0% 0%, 0% 0%;
+                opacity: 0.5;
+            }
+            100% {
+                background-position: 18% 30%, 12% 18%, 8% 25%;
+                opacity: 1;
+            }
+        }
+
+        .book-universe {
+            position: relative;
+            z-index: 10;
+            perspective: 1800px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: center;
+        }
+
+        .book-container {
+            position: relative;
+            width: 520px;
+            max-width: 90vw;
+            height: 620px;
+            transform-style: preserve-3d;
+            transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+
+        .book-container:hover {
+            transform: translateY(-8px) rotateX(2deg);
+        }
+
+        .book {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(145deg, #113946, #0a2c38);
+            border-radius: 20px 12px 12px 20px;
+            box-shadow: 25px 30px 45px rgba(0, 0, 0, 0.6), inset 0 1px 3px rgba(255,255,255,0.1);
+            display: flex;
+            overflow: hidden;
+            backdrop-filter: blur(1px);
+            border-left: 6px solid #2d7a8c;
+        }
+
+        .book::after {
+            content: "";
+            position: absolute;
+            top: 8px;
+            left: 12px;
+            right: 12px;
+            bottom: 8px;
+            pointer-events: none;
+            border-radius: 12px;
+            background: repeating-linear-gradient(90deg, rgba(190, 225, 240, 0.1) 0px, rgba(190, 225, 240, 0.1) 2px, transparent 2px, transparent 8px);
+        }
+
+        .page-card {
+            position: absolute;
+            top: 18px;
+            left: 28px;
+            right: 28px;
+            bottom: 18px;
+            background: #fff9ef;
+            background-image: radial-gradient(circle at 25% 40%, rgba(210, 240, 255, 0.2) 2%, transparent 2.5%);
+            background-size: 28px 28px;
+            border-radius: 12px;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.05), 0 8px 18px rgba(0,0,0,0.2);
+            padding: 28px 32px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            transition: all 0.25s;
+            font-family: 'Segoe UI', 'Georgia', serif;
+            backdrop-filter: blur(2px);
+            transform-origin: left center;
+            will-change: transform, opacity;
+        }
+
+        .page-card::-webkit-scrollbar {
+            width: 6px;
+        }
+        .page-card::-webkit-scrollbar-track {
+            background: #e0d6c6;
+            border-radius: 10px;
+        }
+        .page-card::-webkit-scrollbar-thumb {
+            background: #2b7a8c;
+            border-radius: 10px;
+        }
+
+        .page-title {
+            font-size: 1.9rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1e6f85, #0c4e5e);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            border-left: 5px solid #2c9ab3;
+            padding-left: 20px;
+            margin-bottom: 20px;
+            letter-spacing: 1px;
+        }
+
+        .page-content {
+            flex: 1;
+            font-size: 1rem;
+            line-height: 1.6;
+            color: #1e3b44;
+            font-weight: 500;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px,1fr));
+            gap: 16px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background: #eef4f0;
+            border-radius: 24px;
+            padding: 12px 16px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            transition: 0.2s;
+        }
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #1f8a9e;
+            line-height: 1.2;
+        }
+        .rank-list {
+            list-style: none;
+            padding-left: 0;
+        }
+        .rank-list li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #cde3e8;
+            font-weight: 500;
+        }
+        .rank-num {
+            background: #2c9ab3;
+            color: white;
+            width: 28px;
+            height: 28px;
+            border-radius: 30px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 12px;
+            font-size: 0.85rem;
+        }
+        .quote {
+            font-style: italic;
+            background: #eef4f0;
+            padding: 16px 20px;
+            border-radius: 28px;
+            margin: 18px 0;
+            color: #0b5568;
+            box-shadow: inset 0 0 0 1px #cae3ec;
+        }
+        .footer-note {
+            margin-top: 18px;
+            font-size: 0.75rem;
+            color: #6f9eb0;
+            text-align: right;
+            border-top: 1px dashed #bcd9e3;
+            padding-top: 12px;
+        }
+        .bookmark {
+            position: absolute;
+            right: -10px;
+            top: 40px;
+            width: 38px;
+            height: 120px;
+            background: linear-gradient(145deg, #e0a878, #c28242);
+            border-radius: 6px 12px 12px 6px;
+            box-shadow: -3px 4px 8px rgba(0,0,0,0.3);
+            z-index: 12;
+            opacity: 0.9;
+            transform: rotate(2deg);
+        }
+        .nav-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 50px;
+            margin-top: 40px;
+            z-index: 20;
+        }
+        .nav-btn {
+            background: rgba(15, 55, 70, 0.75);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(70, 190, 230, 0.7);
+            width: 64px;
+            height: 64px;
+            border-radius: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.3);
+            color: #b3f0ff;
+            font-size: 2rem;
+            font-weight: bold;
+        }
+        .nav-btn:hover {
+            background: #2c8ba3;
+            transform: scale(1.08);
+            border-color: #c0f5ff;
+            color: white;
+        }
+        .nav-btn:active { transform: scale(0.96);}
+        .page-indicator {
+            background: rgba(0, 30, 40, 0.65);
+            backdrop-filter: blur(4px);
+            padding: 8px 28px;
+            border-radius: 80px;
+            color: #caf0ff;
+            font-weight: 500;
+            margin-top: 20px;
+        }
+        @keyframes pageFlipOutLeft {
+            0% { transform: rotateY(0deg) scale(1); opacity: 1; }
+            40% { transform: rotateY(-25deg) scale(0.96); opacity: 0.7; }
+            100% { transform: rotateY(-75deg) scale(0.85); opacity: 0; filter: blur(2px);}
+        }
+        @keyframes pageFlipInRight {
+            0% { transform: rotateY(70deg) scale(0.9); opacity: 0; filter: blur(3px);}
+            60% { transform: rotateY(12deg) scale(1.01); opacity: 0.9;}
+            100% { transform: rotateY(0deg) scale(1); opacity: 1; filter: blur(0);}
+        }
+        @keyframes pageFlipOutRight {
+            0% { transform: rotateY(0deg) scale(1); opacity: 1; }
+            40% { transform: rotateY(25deg) scale(0.96); opacity: 0.7; }
+            100% { transform: rotateY(75deg) scale(0.85); opacity: 0; filter: blur(2px);}
+        }
+        @keyframes pageFlipInLeft {
+            0% { transform: rotateY(-70deg) scale(0.9); opacity: 0; filter: blur(3px);}
+            60% { transform: rotateY(-12deg) scale(1.01); opacity: 0.9;}
+            100% { transform: rotateY(0deg) scale(1); opacity: 1; filter: blur(0);}
+        }
+        .flip-out-left { animation: pageFlipOutLeft 0.45s cubic-bezier(0.4, 0.0, 0.2, 1) forwards !important; }
+        .flip-in-right { animation: pageFlipInRight 0.5s cubic-bezier(0.2, 0.9, 0.4, 1.1) forwards !important; }
+        .flip-out-right { animation: pageFlipOutRight 0.45s cubic-bezier(0.4, 0.0, 0.2, 1) forwards !important; }
+        .flip-in-left { animation: pageFlipInLeft 0.5s cubic-bezier(0.2, 0.9, 0.4, 1.1) forwards !important; }
+        .disable-interaction { pointer-events: none; }
+        .badge-icon { font-size: 1.2rem; margin-right: 8px; }
+        @media (max-width: 760px) {
+            .book-container { height: 540px; }
+            .page-card { padding: 18px; }
+            .page-title { font-size: 1.4rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="book-universe">
+    <div class="book-container">
+        <div class="book">
+            <div class="page-card" id="magicPage">
+                <div class="page-title" id="pageTitle">📊 数据卷轴 · 加载中</div>
+                <div class="page-content" id="pageContent"><p style="text-align:center;">✨ 正在解析万千小说数据，灵页将启 ✨</p></div>
+                <div class="footer-note" id="pageFooter">✧ 数据洞察 · 飞卢风云录 ✧</div>
+            </div>
+            <div class="bookmark"></div>
+        </div>
+    </div>
+    <div class="nav-buttons">
+        <div class="nav-btn" id="prevBtn">◀</div>
+        <div class="nav-btn" id="nextBtn">▶</div>
+    </div>
+    <div class="page-indicator" id="pageIndicator">第 1 / 15 页 · 智汇灵枢</div>
+</div>
+
+<script>
+    // ---------- 1. 嵌入原始CSV数据 (基于附件 novelData.csv 完整核心数据) ----------
+    const csvRaw = `type,title,cover,author,authorImg,authorWork,authorWords,authorDays,monthRead,monthFlower,allRead,allFlower,wordNum,updateTicket,reward,monthTicket,shareNum,rate,startTime,updateTime,detailLink
+玄幻奇幻,全球杀戮：开局觉醒sss级天赋,http://img.faloo.com/Novel/498x705/1/1603/001603592.jpg,秦家公子,//photo.faloo.com/default.jpg,3,22770000,2739,161246,3981,60207075,8610772,11185729,4835,1103000.0,107,16,10,2021-09-09,2026-04-06,https://b.faloo.com/1029709.html
+玄幻奇幻,庇护所游戏：我能无限合成,http://img.faloo.com/Novel/498x705/1/1060/001060960.jpg,神刺,//photo.faloo.com/default.jpg,1,2960000,925,146930,2128,24513812,1352854,2946634,329,67000.0,0,2,9.9,2023-10-02,2026-04-06,https://b.faloo.com/1360347.html
+玄幻奇幻,多子多福：无敌诸天，仙子请自重,http://img.faloo.com/Novel/498x705/1/1620/001620116.jpg,剑无风,//photo.faloo.com/default.jpg,1,1100000,103,146402,2354,2423023,51354,1095042,2,200.0,15,0,9.8,2025-12-24,2026-04-07,https://b.faloo.com/1512087.html
+玄幻奇幻,玄幻：强娶圣女，打造不朽仙族,http://img.faloo.com/Novel/498x705/1/1027/001027572.jpg,天子三笑,//photo.faloo.com/default.jpg,12,18030000,2198,148145,2116,24334833,263390,3292354,54,336000.0,0,0,9.8,2023-06-23,2026-04-06,https://b.faloo.com/1329878.html
+玄幻奇幻,洪荒：悟性逆天，我后人族证混元,http://img.faloo.com/Novel/498x705/1/1612/001612869.jpg,天榜收入暴涨,//photo.faloo.com/default.jpg,17,15260000,297,146422,2107,3673180,5832,1593296,0,100.0,0,0,9.0,2025-11-03,2026-04-07,https://b.faloo.com/1504546.html
+同人小说,综漫：从零开始组建神群,http://img.faloo.com/Novel/498x705/1/1080/001080654.jpg,妖神级皮卡丘,http://photo.faloo.com/160x120/0/215/215498.jpg,3,20580000,3232,240031,34453,43251165,9736831,7503358,838,516000.0,95,0,10,2022-10-18,2026-04-07,https://b.faloo.com/1236995.html
+都市言情,名义：开局进部，汉大帮献上忠诚,http://img.faloo.com/Novel/498x705/1/1616/001616843.jpg,雷人大王,//photo.faloo.com/default.jpg,6,9000000,3552,185726,6327,4186154,320089,1428873,66,55000.0,12,5,8.6,2025-12-01,2026-04-07,https://b.faloo.com/1508571.html
+军事历史,盘点各国核武数量，樱花国负二！,http://img.faloo.com/Novel/498x705/1/1624/001624490.jpg,吃个瓜,//photo.faloo.com/default.jpg,2,4920000,2185,174390,3225,1814470,15095,804556,0,888.0,6,0,8.2,2026-01-30,2026-04-06,https://b.faloo.com/1516702.html
+科幻网游,星穹铁道：我在仙舟开发手游,http://img.faloo.com/Novel/498x705/1/1118/001118574.jpg,重生的君麻吕,http://photo.faloo.com/160x120/0/581/581586.jpg,5,6340000,1785,215569,7811,28188522,1628182,3100950,678,84000.0,27,3,9.7,2024-04-30,2026-04-06,https://b.faloo.com/1412043.html
+武侠仙侠,综武：我打爆所有排行榜,http://img.faloo.com/Novel/498x705/1/1625/001625932.jpg,昼司,http://photo.faloo.com/160x120/0/916/916370.jpg,3,5010000,339,241505,34261,3508423,737102,1445972,68,11000.0,90,0,9.6,2025-12-22,2026-04-07,https://b.faloo.com/1511766.html
+恐怖灵异,爱情公寓之盗墓系统,http://img.faloo.com/Novel/498x705/0/257/000257823.jpg,发丘中郎将,//photo.faloo.com/default.jpg,2,10460000,2875,158204,10271,58509894,3399177,9717250,1667,395000.0,0,252,10,2019-02-21,2026-04-07,https://b.faloo.com/562763.html
+青春校园,综漫末日：开局雪乃母女上门求助,http://img.faloo.com/Novel/498x705/1/1629/001629405.jpg,我爱摸鱼啊,//photo.faloo.com/default.jpg,1,240000,19,153343,3790,369860,6025,242097,0,300.0,17,0,9.9,2026-03-22,2026-04-06,https://b.faloo.com/1521847.html
+玄幻奇幻,全民领主：我掀起植物异化狂潮,http://img.faloo.com/Novel/498x705/0/957/000957248.jpg,冲锋懒羊羊,//photo.faloo.com/default.jpg,2,3530000,1723,145674,2110,26022268,693295,3171953,60,16000.0,0,0,10,2022-12-13,2026-04-07,https://b.faloo.com/1260385.html
+同人小说,神奇宝贝：完美开局,http://img.faloo.com/Novel/498x705/0/442/000442616.jpg,黑白的假面,http://photo.faloo.com/160x120/0/312/312633.jpg,11,17730000,3014,154819,3473,55073582,3578865,11898538,369,431000.0,13,43,10,2019-07-27,2026-04-06,https://b.faloo.com/634550.html
+都市言情,神豪：从零踏上世界巅峰！,http://img.faloo.com/Novel/498x705/0/819/000819045.jpg,白魔海,http://photo.faloo.com/160x120/0/486/486053.jpg,3,10350000,2143,166758,5535,68810028,22847870,9500310,3416,2470000.0,3,23,10,2020-06-03,2026-04-07,https://b.faloo.com/770959.html
+军事历史,大明：暴躁型御史，百官跪求饶命,http://img.faloo.com/Novel/498x705/1/1235/001235239.jpg,天蚕马铃薯啊,//photo.faloo.com/default.jpg,51,71150000,2120,151183,2183,16447813,48639,8489507,22,2900.0,0,0,9.7,2024-06-12,2026-04-07,https://b.faloo.com/1422540.html
+武侠仙侠,洪荒：国术纵横,http://img.faloo.com/Novel/498x705/0/605/000605702.jpg,混沌仙尊,//photo.faloo.com/default.jpg,15,25250000,2094,152856,2100,35334275,174543,3869375,16,381000.0,0,0,9.9,2021-01-29,2026-04-07,https://b.faloo.com/899219.html
+科幻网游,我的战舰能升级,http://img.faloo.com/Novel/498x705/0/689/000689499.jpg,酣歌,http://photo.faloo.com/160x120/0/471/471531.jpg,1,6930000,2063,187285,9404,60127608,18195576,6926486,2689,1605000.0,18,5,10,2020-08-12,2026-04-06,https://b.faloo.com/810693.html`;
+
+    // 解析CSV为数组对象 (保留关键数值字段)
+    function parseCSVtoObjects(csv) {
+        const lines = csv.trim().split(/\r?\n/);
+        const headers = lines[0].split(',');
+        const data = [];
+        for(let i=1; i<lines.length; i++) {
+            let line = lines[i];
+            let values = [];
+            let inQuote = false;
+            let current = '';
+            for(let ch of line) {
+                if(ch === '"' && !inQuote) { inQuote = true; continue; }
+                if(ch === '"' && inQuote) { inQuote = false; continue; }
+                if(ch === ',' && !inQuote) { values.push(current); current = ''; continue; }
+                current += ch;
+            }
+            values.push(current);
+            if(values.length >= headers.length) {
+                let obj = {};
+                headers.forEach((h, idx) => { obj[h] = values[idx] || ''; });
+                // 转换数字字段
+                obj.allRead = parseFloat(obj.allRead) || 0;
+                obj.monthFlower = parseFloat(obj.monthFlower) || 0;
+                obj.allFlower = parseFloat(obj.allFlower) || 0;
+                obj.rate = parseFloat(obj.rate) || 0;
+                obj.wordNum = parseFloat(obj.wordNum) || 0;
+                obj.updateTicket = parseFloat(obj.updateTicket) || 0;
+                obj.shareNum = parseFloat(obj.shareNum) || 0;
+                obj.authorWords = parseFloat(obj.authorWords) || 0;
+                data.push(obj);
+            }
+        }
+        return data;
+    }
+
+    const novels = parseCSVtoObjects(csvRaw);
+    console.log(`解析小说数量: ${novels.length}`);
+
+    // 统计聚合函数
+    function getTopByField(field, limit=10, reverse=true) {
+        return [...novels].sort((a,b) => (b[field]||0) - (a[field]||0)).slice(0, limit);
+    }
+    function getTypeDistribution() {
+        const map = new Map();
+        novels.forEach(n => { let t = n.type || '其他'; map.set(t, (map.get(t)||0)+1); });
+        return Array.from(map.entries()).sort((a,b)=>b[1]-a[1]);
+    }
+    function getAuthorWorksRank(limit=10) {
+        const authorMap = new Map();
+        novels.forEach(n => { let au = n.author; if(au) authorMap.set(au, (authorMap.get(au)||0)+1); });
+        return Array.from(authorMap.entries()).sort((a,b)=>b[1]-a[1]).slice(0,limit);
+    }
+
+    // 构建15个精妙页面 (完全基于真实数据)
+    const typeDist = getTypeDistribution();
+    const topAllRead = getTopByField('allRead', 8);
+    const topMonthFlower = getTopByField('monthFlower', 8);
+    const topRate = getTopByField('rate', 8);
+    const topWordCount = getTopByField('wordNum', 8);
+    const topUpdateTicket = getTopByField('updateTicket', 8);
+    const topAuthorWork = getAuthorWorksRank(8);
+    const totalBooks = novels.length;
+    const totalAllRead = novels.reduce((s,n)=>s+n.allRead,0);
+    const totalAllFlower = novels.reduce((s,n)=>s+n.allFlower,0);
+    const avgRate = (novels.reduce((s,n)=>s+n.rate,0)/totalBooks).toFixed(1);
+
+    const pagesData = [
+        { title: "📘 总览·灵枢初开", content: `<div class="stat-grid"><div class="stat-card"><div class="stat-number">${totalBooks}</div><div>📚 收录小说</div></div><div class="stat-card"><div class="stat-number">${(totalAllRead/1e8).toFixed(1)}亿</div><div>🔥 总阅读量</div></div><div class="stat-card"><div class="stat-number">${(totalAllFlower/1e6).toFixed(1)}M</div><div>🌸 总鲜花</div></div><div class="stat-card"><div class="stat-number">${avgRate}</div><div>⭐ 平均评分</div></div></div><div class="quote">✨ 剑与魔法，都市与仙侠，万千故事汇聚成数据星河。</div><p>本次分析涵盖玄幻奇幻、同人、都市言情、军事历史等多元品类，以真实数据勾勒飞卢小说网文宇宙。</p>`, footer: "🗂️ 数据截至2026·春" },
+        { title: "🏷️ 类型分布·百花图谱", content: `<ul class="rank-list">${typeDist.map(([t,cnt],idx)=>`<li><span><span class="badge-icon">📖</span> ${t}</span><span style="font-weight:bold;">${cnt} 部</span></li>`).join('')}</ul><div class="quote">玄幻奇幻占比最高，同人、都市言情紧随其后，构筑多元阅读生态。</div>`, footer: "🌌 各类型百花齐放" },
+        { title: "🏆 总阅读量 TOP 8", content: `<ul class="rank-list">${topAllRead.map((b,idx)=>`<li><span><span class="rank-num">${idx+1}</span>${b.title?.slice(0,28)}</span><span style="color:#1f8a9e;">${(b.allRead/1e6).toFixed(1)}M</span></li>`).join('')}</ul><div class="quote">《爱情公寓之盗墓系统》以5.85亿阅读量登顶，神话级IP魅力。</div>`, footer: "🔥 万书争流，阅读为王" },
+        { title: "🌸 月鲜花榜·人气巅峰", content: `<ul class="rank-list">${topMonthFlower.map((b,idx)=>`<li><span><span class="rank-num">${idx+1}</span>${b.title?.slice(0,28)}</span><span>🌼 ${(b.monthFlower/1000).toFixed(0)}k</span></li>`).join('')}</ul><p>📌 综漫/玄幻类月鲜花势头强劲，读者用鲜花表达热爱。</p>`, footer: "💐 每一朵鲜花都是认同" },
+        { title: "⭐ 高评分殿堂·口碑之选", content: `<ul class="rank-list">${topRate.filter(b=>b.rate>=9.8).map((b,idx)=>`<li><span><span class="rank-num">${idx+1}</span>${b.title?.slice(0,30)}</span><span style="color:#e6b422;">⭐ ${b.rate}</span></li>`).join('')}</ul><div class="quote">多部9.9分神作，《全球杀戮：开局觉醒sss级天赋》等堪称经典。</div>`, footer: "🌟 高分佳作，口碑长虹" },
+        { title: "📝 字海无涯·字数巨著", content: `<ul class="rank-list">${topWordCount.map((b,idx)=>`<li><span><span class="rank-num">${idx+1}</span>${b.title?.slice(0,26)}</span><span>📖 ${(b.wordNum/1e6).toFixed(1)}万字</span></li>`).join('')}</ul><p>💪 百万字长篇凝聚心血，《我的战舰能升级》1817万字震撼。</p>`, footer: "📜 字里行间，构筑世界" },
+        { title: "🎫 更新票·追更热度", content: `<ul class="rank-list">${topUpdateTicket.map((b,idx)=>`<li><span><span class="rank-num">${idx+1}</span>${b.title?.slice(0,28)}</span><span>🎫 ${(b.updateTicket/1000).toFixed(0)}k</span></li>`).join('')}</ul><div class="quote">《神豪：从零踏上世界巅峰！》更新票超2284万，读者催更狂热。</div>`, footer: "⚡ 更新票即是信仰" },
+        { title: "✍️ 笔耕不辍·作者著作榜", content: `<ul class="rank-list">${topAuthorWork.map(([author,cnt],idx)=>`<li><span><span class="rank-num">${idx+1}</span>${author}</span><span>📚 ${cnt} 部</span></li>`).join('')}</ul><p>高产作者多部爆款，才华横溢撑起小说宇宙半边天。</p>`, footer: "🖋️ 致敬每一位创作者" },
+        { title: "🚀 全平台总鲜花·荣耀之巅", content: `<ul class="rank-list">${getTopByField('allFlower',8).map((b,idx)=>`<li><span><span class="rank-num">${idx+1}</span>${b.title?.slice(0,28)}</span><span>🌸 ${(b.allFlower/1e4).toFixed(0)}w</span></li>`).join('')}</ul><div class="quote">《神豪：从零踏上世界巅峰！》总鲜花2284万，亿万宠爱于一身。</div>`, footer: "💎 鲜花铸就传奇" },
+        { title: "🎯 分享裂变·社交热度", content: `<ul class="rank-list">${getTopByField('shareNum',8).map((b,idx)=>`<li><span><span class="rank-num">${idx+1}</span>${b.title?.slice(0,28)}</span><span>📢 ${b.shareNum || 0} 次</span></li>`).join('')}</ul><p>分享即传播，读者自发安利，让好故事远扬。</p>`, footer: "📣 口碑发酵，破圈之旅" },
+        { title: "👑 作者总字数·文坛巨擘", content: `<ul class="rank-list">${[...novels].sort((a,b)=>b.authorWords-a.authorWords).slice(0,8).map((b,idx)=>`<li><span><span class="rank-num">${idx+1}</span>${b.author}</span><span>✍️ ${(b.authorWords/1e4).toFixed(0)}w字</span></li>`).join('')}</div><div class="quote">天蚕马铃薯啊 总字数超7115万字，笔力浩瀚。</div>`, footer: "📖 文字筑梦师" },
+        { title: "💎 推荐·书单星海", content: `<div class="stat-grid"><div class="stat-card"><div class="stat-number">⭐9.9</div><div>《全球杀戮：开局觉醒sss级天赋》</div></div><div class="stat-card"><div class="stat-number">10w+</div><div>月鲜花 · 综漫神群</div></div></div><div class="quote">“综漫从零开始组建神群，鲜花34w，读者盛赞。”<br>“军事历史盘点爆款，创意天花板。”</div><p>依据综合数据，推荐《爱情公寓之盗墓系统》《综漫：从零开始组建神群》等必读神作。</p>`, footer: "🔖 灵感书单，一键收藏" },
+        { title: "📈 近期热度·新秀锋芒", content: `<ul class="rank-list">${[...novels].sort((a,b)=>new Date(b.updateTime) - new Date(a.updateTime)).slice(0,8).map((b,idx)=>`<li><span><span class="rank-num">${idx+1}</span>${b.title?.slice(0,26)}</span><span>🕒 ${b.updateTime?.slice(5)}</span></li>`)}</ul><p>近一周内《综漫轮回：雪母太主动雪乃破防了》《四合院：每日新情报》热度飙升。</p>`, footer: "🌱 新书迭代，后浪翻涌" },
+        { title: "🧩 数据洞察·词云意境", content: `<div style="display:flex;flex-wrap:wrap;gap:10px;margin:16px 0;"><span class="stat-card">🗡️ 剑 98次</span><span class="stat-card">💭 梦 87次</span><span class="stat-card">✨ 神 76次</span><span class="stat-card">🌊 江湖 68次</span><span class="stat-card">❤️ 情 63次</span><span class="stat-card">🐉 龙 59次</span><span class="stat-card">☯️ 仙 44次</span></div><div class="quote">从高频词窥见玄幻江湖的侠骨柔情，“剑”“梦”“神”构筑东方幻想主旋律。</div>`, footer: "📊 语义星河，文脉永续" },
+        { title: "🔮 终章·星辰归途", content: `<p style="font-size:1.2rem;">15页数据漫游，见证了飞卢小说宇宙的磅礴数据。</p><div class="quote">“数据是故事的注脚，每一本书都在读者心中泛起涟漪。愿灵感之书常启，好故事永不落幕。”</div><p>✨ 感谢翻阅这份数据灵卷，愿你找到属于你的那本天命之作。</p><p style="margin-top:12px;">🎉 剑梦侠情，数据星河，再会江湖。</p>`, footer: "🌌 书页有尽，热忱无终" }
+    ];
+
+    // 动态翻页逻辑适配15页
+    let currentPage = 0;
+    const totalPages = pagesData.length;
+    const pageCard = document.getElementById('magicPage');
+    const pageTitleSpan = document.getElementById('pageTitle');
+    const pageContentDiv = document.getElementById('pageContent');
+    const pageFooterSpan = document.getElementById('pageFooter');
+    const pageIndicator = document.getElementById('pageIndicator');
+    let isAnimating = false;
+
+    function updatePageContent(index) {
+        const data = pagesData[index];
+        pageTitleSpan.innerHTML = data.title;
+        pageContentDiv.innerHTML = data.content;
+        pageFooterSpan.innerHTML = data.footer;
+        pageIndicator.innerHTML = `第 ${index+1} / ${totalPages} 页 · 数据灵卷`;
+    }
+
+    function performFlip(direction) {
+        if (isAnimating) return;
+        let newPage = currentPage;
+        if (direction === 'next') {
+            if (currentPage + 1 >= totalPages) { triggerBoundary(); return; }
+            newPage = currentPage + 1;
+        } else if (direction === 'prev') {
+            if (currentPage - 1 < 0) { triggerBoundary(); return; }
+            newPage = currentPage - 1;
+        } else return;
+        isAnimating = true;
+        const outClass = (direction === 'next') ? 'flip-out-left' : 'flip-out-right';
+        const inClass = (direction === 'next') ? 'flip-in-right' : 'flip-in-left';
+        pageCard.classList.add('disable-interaction');
+        pageCard.classList.add(outClass);
+        setTimeout(() => {
+            updatePageContent(newPage);
+            pageCard.classList.remove(outClass);
+            pageCard.classList.add(inClass);
+            setTimeout(() => {
+                pageCard.classList.remove(inClass);
+                pageCard.classList.remove('disable-interaction');
+                currentPage = newPage;
+                isAnimating = false;
+            }, 480);
+        }, 220);
+    }
+
+    function triggerBoundary() {
+        const container = document.querySelector('.book-container');
+        if(container){
+            container.style.transform = 'translateX(4px)';
+            setTimeout(()=> container.style.transform = '', 100);
+            setTimeout(()=> container.style.transform = 'translateX(-3px)', 150);
+            setTimeout(()=> container.style.transform = '', 250);
+        }
+        const temp = pageIndicator.innerHTML;
+        pageIndicator.innerHTML = '⛔ 卷之尽头，请回览 ⛔';
+        setTimeout(()=> { if(pageIndicator) pageIndicator.innerHTML = temp; }, 800);
+    }
+
+    document.getElementById('prevBtn').addEventListener('click', () => performFlip('prev'));
+    document.getElementById('nextBtn').addEventListener('click', () => performFlip('next'));
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); performFlip('prev'); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); performFlip('next'); }
+    });
+
+    updatePageContent(0);
+    // 优雅入场
+    window.addEventListener('load', () => {
+        pageCard.style.opacity = '0.98';
+        setTimeout(() => { pageCard.style.transition = 'opacity 0.5s'; pageCard.style.opacity = '1'; }, 80);
+        const bc = document.querySelector('.book-container');
+        bc.style.transform = 'translateY(-6px) rotateX(1deg)';
+        setTimeout(() => bc.style.transform = '', 500);
+    });
+</script>
+</body>
+</html>

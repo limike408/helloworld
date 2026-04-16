@@ -1,0 +1,43 @@
+From 9dec77edcf048a13be413d6091bdbe68127d5ca4 Mon Sep 17 00:00:00 2001
+From: Devbox CI <devbox@users.noreply.github.com>
+Date: Sun, 12 Apr 2026 12:49:52 +0000
+Subject: [PATCH] chore: ignore Devbox venv; add SQLite settings for Devbox
+ deploy
+
+Made-with: Cursor
+---
+ .gitignore                | 1 +
+ config/settings_devbox.py | 9 +++++++++
+ 2 files changed, 10 insertions(+)
+ create mode 100644 config/settings_devbox.py
+
+diff --git a/.gitignore b/.gitignore
+index 01d74b2..47aa387 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -23,6 +23,7 @@ wheels/
+ # Virtual Environment
+ .env
+ .venv
++.venv-django/
+ env/
+ venv/
+ ENV/
+diff --git a/config/settings_devbox.py b/config/settings_devbox.py
+new file mode 100644
+index 0000000..7276975
+--- /dev/null
++++ b/config/settings_devbox.py
+@@ -0,0 +1,9 @@
++"""Devbox: SQLite instead of MySQL (upstream settings unchanged in git)."""
++from .settings import *  # noqa: F403, F401
++
++DATABASES = {
++    "default": {
++        "ENGINE": "django.db.backends.sqlite3",
++        "NAME": BASE_DIR / "db_devbox.sqlite3",
++    }
++}
+-- 
+2.39.5
+
